@@ -1,4 +1,4 @@
-AdVanish Personal Use and Contributions License 1.0
+AdVanish Personal Use and Contributions License 1.1
 
 Copyright (C) 2026 maxblox2999. All rights reserved.
 Licensor and maintainer: maxblox2999
@@ -18,8 +18,12 @@ ownership of third-party work or revoke any earlier license grant.
 You may view, download, run and rebuild unmodified Covered Material for
 personal, noncommercial use. You may privately give an unmodified copy to
 a friend without payment, provided you include this license and all
-required notices. The recipient receives these same permissions and
-restrictions. Public hosting, mirrors, package repositories, public
+required notices. A friend means an individual you personally know;
+sharing must be direct and nonpublic, with no fee, donation requirement,
+advertising revenue or other compensation tied to the copy or access.
+Sharing does not authorize distribution lists, public or unlisted
+download links, shared download libraries, or coordinated mass sharing.
+The recipient receives these same permissions and restrictions. Public hosting, mirrors, package repositories, public
 download uploads, sales and paid access are not permitted by this grant.
 
 3. Contribution exception
@@ -31,6 +35,14 @@ Keep the license and notices, identify the fork as unofficial, and do not
 publish modified binaries or promote the fork as a separate product
 without the licensor's written permission. This exception does not limit
 independent viewing or forking rights granted by GitHub's terms.
+
+This exception does not authorize a competing product, ongoing independent
+development, general-purpose reuse, or distribution through another
+project merely because a pull request exists. Once you withdraw the
+contribution or the maintainer closes or rejects it, stop further use of
+this modification and publication exception for that contribution unless
+the maintainer gives written permission. Independently granted platform
+rights and your rights in your own original contribution remain intact.
 
 The maintainer alone decides whether to review, accept or merge a
 contribution. A submission does not make its author an owner or
@@ -64,7 +76,10 @@ facts, interfaces or material you independently created.
 
 Permissions granted under this license terminate if you breach its
 conditions. The licensor may also terminate these permissions for a
-recipient at any time by written notice to that recipient.
+recipient at any time by written notice to that recipient. Such a notice
+must identify this project and the permissions being terminated; it takes
+effect upon receipt. Permissions do not automatically resume after a
+breach or termination; reinstatement requires written permission.
 
 Upon termination, stop using, modifying and distributing Covered
 Material under this license and delete copies held under these
@@ -73,7 +88,25 @@ independent rights under applicable law, third-party licenses, earlier
 grants or platform terms, or the contribution license already granted
 to the maintainer in section 3.
 
-6. No warranty
+6. Permission, acceptance and interpretation
+
+To the extent permitted by applicable law, exercising a permission granted
+only by this license signifies acceptance of its conditions. If you do
+not accept them, do not exercise those permissions.
+
+Separate permission must come from maxblox2999 through the official
+repository account or another channel whose authority can be verified.
+It applies only to its stated recipient, material, purpose and duration.
+Silence, public source availability, a star, a review or a merge does not
+grant additional permission or waive a restriction. No permission is
+transferable except the private sharing expressly allowed in section 2.
+
+If a provision cannot be enforced, the remaining provisions continue to
+the extent permitted by law. This does not cancel mandatory legal rights,
+third-party terms, earlier grants or platform rights, and it does not
+expand the permissions granted by this license.
+
+7. No warranty
 
 The material is provided "as is", without warranty of any kind. To the
 extent permitted by law, copyright holders and contributors are not
