@@ -65,6 +65,7 @@ Source code, tests, and build tools are located in [`project/`](project/).
 [maxblox2999](https://github.com/maxblox2999)  [Changes](project/docs/CHANGES.md)  [License](LICENSE)
 
 
+## **AdVanish is no longer actively maintained but has not been discontinued. The project may be resumed or archived in the future, but I will most likely return to it. There is currently no estimated return date, as I am busy.**
 
 
 ## Star History
