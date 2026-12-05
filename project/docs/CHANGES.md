@@ -11,8 +11,8 @@
 
 - Fixed reused HTML Close buttons so they can work again when their label changes. Also prevents outdated or duplicate actions.
 - Fixed Google fullscreen ads losing track of completion when using Google web components.
-- 0.8.12 has a ton of bugs, will fix soon
-- 
+- Known issues remain in this release.
+
 ## 0.8.11
 
 - Added support for detecting Pangle, OpenWrap, Chartboost, and HyprMX controllers, with App Store suppression where needed.
