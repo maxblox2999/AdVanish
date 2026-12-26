@@ -1230,7 +1230,7 @@ static const char kAdSpeedWebScript[] = R"ADSPEEDJS(// Copyright (C) 2026 maxblo
     function inspectClose(adapter) {
         closeSnapshot = null;
         if (adapter && adapter !== 'unity' && adapter !== 'mintegral' && adapter !== 'google') return null;
-        if (!automatic || !autoDismiss || !recognizedAd || pageHidden() || closeRequests >= 8) return null;
+        if (!automatic || !autoDismiss || !recognizedAd || pageHidden() || closeRequests >= 16) return null;
         var selector = 'button,[role="button"],[aria-label]';
         if (adapter === 'mintegral') selector = '[id="m-playable-skip"],[id="m-playable-close"]';
         if (adapter === 'google') selector += ',.simidCloseButtonButton,.simidRewardGrantedCloseButton';
@@ -1257,7 +1257,7 @@ static const char kAdSpeedWebScript[] = R"ADSPEEDJS(// Copyright (C) 2026 maxblo
         closeSnapshot = null;
         if (!snapshot || snapshot.token !== token || snapshot.expires < dateNow() ||
             snapshot.context !== contextGeneration || !automatic || !autoDismiss || !recognizedAd ||
-            pageHidden() || closeRequests >= 8 || !closeControl(snapshot.node, snapshot.adapter) ||
+            pageHidden() || closeRequests >= 16 || !closeControl(snapshot.node, snapshot.adapter) ||
             snapshot.role !== closeRole(snapshot.node, snapshot.adapter)) return false;
         var completed = completedCloseNodes.get(snapshot.node);
         if (!completed) {

@@ -2310,7 +2310,7 @@ test('web dismissal rejects install links and central game X controls', () => {
 
 test('web end-card action requests have a bounded per-document limit', () => {
     const env = closingEnvironment({autoDismiss: true});
-    for (let index = 0; index < 8; index++) {
+    for (let index = 0; index < 16; index++) {
         control(env, 'Close');
         assert.equal(env.sandbox.__adspeed.closeCompletedAd(env.sandbox.__adspeed.inspectClose()), true);
     }
@@ -2356,8 +2356,8 @@ test('reused web Close nodes reject countdowns and retain the action limit', () 
         assert.equal(api.closeCompletedAd(api.inspectClose()), true);
     }
     close.textContent = 'Schließen';
-    assert.equal(api.inspectClose(), null);
-    assert.equal(close.events.length, 8);
+    assert.equal(api.closeCompletedAd(api.inspectClose()), true);
+    assert.equal(close.events.length, 9);
 });
 
 test('web ad context changes do not replay a consumed Close role', () => {
@@ -2593,4 +2593,19 @@ test('pending Close retries stop for hidden, disabled or replaced ad context', (
         assert.equal(api.closeCompletedAd(token), false);
         assert.equal(close.events.length, 1);
     }
+});
+
+test('two end-card stages each retain five spaced close attempts', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const close = control(env, 'Close');
+    const api = env.sandbox.__adspeed;
+    for (const role of ['Close', 'Dismiss ad']) {
+        close.textContent = role;
+        for (let attempt = 0; attempt < 5; attempt++) {
+            env.advance(750);
+            assert.equal(api.closeCompletedAd(api.inspectClose()), true);
+        }
+        assert.equal(api.inspectClose(), null);
+    }
+    assert.equal(close.events.length, 10);
 });

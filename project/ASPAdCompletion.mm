@@ -206,7 +206,7 @@ static BOOL sessionVisible(ASPRewardSession *session, WKWebView *page) {
 }
 
 static void closeWebEndCard(ASPRewardSession *session, ASPAdSurface *surface) {
-    if (session.webClosePending || surface.webViews.count != 1 || session.closeCount >= 8) return;
+    if (session.webClosePending || surface.webViews.count != 1 || session.closeCount >= 16) return;
     WKWebView *page = surface.webViews.firstObject;
     if (!sessionVisible(session, page)) return;
     session.webClosePending = YES;
@@ -392,7 +392,7 @@ static NSString *closeActionKey(UIView *close, ASPAdSurface *surface) {
 
 static void closeIfEligible(ASPRewardSession *session) {
     BOOL eligible = session.webAdapter || (session.requiresReward ? session.rewarded : session.videoCompleted);
-    if (!gAutoDismiss || !eligible || session.closeRequested || session.invalidated || session.closeCount >= 8 ||
+    if (!gAutoDismiss || !eligible || session.closeRequested || session.invalidated || session.closeCount >= 16 ||
         session.expires <= NSProcessInfo.processInfo.systemUptime) return;
     for (ASPAdSurface *surface in ASPManualSkipAdSurfaces()) {
         if (!sameOwner(session, surface)) continue;

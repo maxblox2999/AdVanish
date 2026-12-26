@@ -59,14 +59,32 @@ static NSUInteger visibleSkipWindows(void) {
 @interface FixtureBannerDelegate : NSObject
 @property (nonatomic) NSUInteger failures;
 @property (nonatomic, strong) NSError *error;
+@property (nonatomic) BOOL retry;
 @end
 @implementation FixtureBannerDelegate
 - (void)bannerView:(UIView *)banner didFailToReceiveAdWithError:(NSError *)error {
     self.failures += 1;
     self.error = error;
+    if (self.retry) [(GADBannerView *)banner loadRequest:nil];
 }
 @end
 static FixtureBannerDelegate *bannerDelegate;
+
+@interface HeldAuthorizationWebView : WKWebView
+@property (nonatomic) NSUInteger authorizations;
+@property (nonatomic, copy) void (^heldAuthorization)(id, NSError *);
+@end
+@implementation HeldAuthorizationWebView
+- (void)callAsyncJavaScript:(NSString *)script arguments:(NSDictionary *)arguments inFrame:(WKFrameInfo *)frame
+    inContentWorld:(WKContentWorld *)world completionHandler:(void (^)(id, NSError *))completion {
+    if ([script containsString:@"setAdContext"]) {
+        self.authorizations += 1;
+        self.heldAuthorization = completion;
+        return;
+    }
+    [super callAsyncJavaScript:script arguments:arguments inFrame:frame inContentWorld:world completionHandler:completion];
+}
+@end
 
 @interface InjectedFallbackPlayer : AVPlayer
 @property (nonatomic) float storedRate;
@@ -358,6 +376,11 @@ static ALMediatedAd *rewardDescriptor(ALAd *creative) {
     ASPManualSkipRefresh();
     if (!check(visibleSkipWindows() == (manualMode ? 1u : 0u),
                @"Repeated presentation keeps one manual control and automatic mode has none")) return;
+    InjectedFallbackPlayer *invalid = [InjectedFallbackPlayer new];
+    invalid.requests = NSMutableArray.array;
+    AVNFinishPlaybackRate(invalid, NAN, NAN);
+    AVNFinishPlaybackRate(invalid, 1, INFINITY);
+    if (!check(invalid.requests.count == 0, @"Nonfinite playback rates never trigger fallback writes")) return YES;
     id runtime = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"AVNRuntime"), NSSelectorFromString(@"shared"));
     id options = [runtime valueForKey:@"options"];
     BOOL redirects = [[options valueForKey:@"redirects"] boolValue];
@@ -682,6 +705,19 @@ static ALMediatedAd *rewardDescriptor(ALAd *creative) {
     id runtime = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"AVNRuntime"), NSSelectorFromString(@"shared"));
     id runtimeOptions = [runtime valueForKey:@"options"];
     BOOL wasEnabled = [[runtimeOptions valueForKey:@"enabled"] boolValue];
+    HeldAuthorizationWebView *held = [[HeldAuthorizationWebView alloc] initWithFrame:CGRectZero configuration:[WKWebViewConfiguration new]];
+    SEL authorize = NSSelectorFromString(@"authorize:");
+    for (NSUInteger attempt = 0; attempt < 20; attempt++) {
+        ((void (*)(id, SEL, id))objc_msgSend)(runtime, authorize, held);
+    }
+    if (!check(held.authorizations == 1, @"Slow WebKit permits one outstanding context request")) return YES;
+    held.heldAuthorization(nil, [NSError errorWithDomain:@"Fixture" code:1 userInfo:nil]);
+    held.heldAuthorization = nil;
+    ((void (*)(id, SEL, id))objc_msgSend)(runtime, authorize, held);
+    if (!check(held.authorizations == 2, @"A failed WebKit context request releases its pending slot")) return YES;
+    held.heldAuthorization(nil, nil);
+    held.heldAuthorization = nil;
+
     [runtimeOptions setValue:@NO forKey:@"enabled"];
     WKWebView *disabledWeb = [[WKWebView alloc] initWithFrame:CGRectZero configuration:[WKWebViewConfiguration new]];
     if (!check(disabledWeb.configuration.userContentController.userScripts.count == 0,
@@ -694,6 +730,7 @@ static ALMediatedAd *rewardDescriptor(ALAd *creative) {
     bannerDelegate = [FixtureBannerDelegate new];
     GADBannerView *banner = [[GADBannerView alloc] initWithFrame:CGRectMake(0, 0, 320, 50)];
     banner.delegate = bannerDelegate;
+    bannerDelegate.retry = YES;
     UIStackView *bannerHost = [UIStackView new];
     UIView *gameContent = [UIView new];
     [bannerHost addArrangedSubview:gameContent];

@@ -102,6 +102,14 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     PSSpecifier *control = [PSSpecifier preferenceSpecifierNamed:title target:self
         set:@selector(changeValue:forControl:) get:@selector(valueForControl:)
         detail:Nil cell:PSSwitchCell edit:Nil];
+    NSDictionary *symbols = @{@"Enabled": @"power", @"AutomaticAds": @"sparkles",
+        @"ManualSkip": @"hand.tap", @"BlockBanners": @"rectangle.slash",
+        @"SpeedUpVideo": @"play.rectangle", @"ForceInline": @"rectangle.inset.filled",
+        @"CompressTimers": @"timer", @"AccelerateClock": @"speedometer",
+        @"AutoInteract": @"hand.point.up.left", @"AutoDismiss": @"xmark.circle",
+        @"BlockRedirects": @"arrow.up.forward.app", @"HideAppStore": @"bag"};
+    UIImage *icon = [UIImage systemImageNamed:symbols[feature] ?: @"gearshape"];
+    if (icon) [control setProperty:icon forKey:@"iconImage"];
     [control setProperty:[self storageKey:feature] forKey:@"AVNKey"];
     [control setProperty:@(initial) forKey:@"default"];
     return control;
@@ -118,12 +126,17 @@ static id AVNSettingsObject(id receiver, NSString *name) {
         id name = AVNSettingsObject(proxy, @"localizedName");
         if (![type isKindOfClass:NSString.class] || ![type isEqualToString:@"User"] ||
             ![identifier isKindOfClass:NSString.class] || ![identifier length]) continue;
+        if (ASPExcludedApplication(identifier, [name isKindOfClass:NSString.class] ? name : nil)) continue;
         [result addObject:@{@"identifier": identifier,
             @"title": [name isKindOfClass:NSString.class] && [name length] ? name : identifier}];
     }
     return [result sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *left, NSDictionary *right) {
         return [left[@"title"] localizedCaseInsensitiveCompare:right[@"title"]];
     }];
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.tintColor = UIColor.systemTealColor;
 }
 - (void)viewWillAppear:(BOOL)animated {
     self.cachedValues = nil;
@@ -142,7 +155,7 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     if (_specifiers) return _specifiers;
     NSMutableArray *rows = NSMutableArray.array;
     if (!self.avnApplicationIdentifier.length) {
-        [rows addObject:[self section:@"AdVanish" note:@"Enabled apps use up to 80x speed."]];
+        [rows addObject:[self section:@"AdVanish" note:nil]];
         [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" initial:YES]];
         NSArray *applications = self.avnInstalledApplications;
         for (NSNumber *enabled in @[@YES, @NO]) {
@@ -164,18 +177,18 @@ static id AVNSettingsObject(id receiver, NSString *name) {
         BOOL defaultAutomatic = ![self.database[[self storageKey:@"ManualSkip"]] boolValue];
         [rows addObject:[self section:@"This app" note:@"Reopen the app after changing settings."]];
         [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" initial:YES]];
-        [rows addObject:[self section:@"Ad playback" note:@"Turn off Automatic ads to use the button."]];
+        [rows addObject:[self section:@"Ad playback" note:nil]];
         [rows addObject:[self toggle:@"Automatic ads" feature:@"AutomaticAds" initial:defaultAutomatic]];
-        [rows addObject:[self toggle:@"Show button in manual mode" feature:@"ManualSkip" initial:YES]];
+        [rows addObject:[self toggle:@"Manual button" feature:@"ManualSkip" initial:YES]];
         [rows addObject:[self section:@"Banners" note:@"Google AdMob and Ad Manager banners only."]];
         [rows addObject:[self toggle:@"Block ad banners" feature:@"BlockBanners" initial:NO]];
         [rows addObject:[self section:@"Video" note:@"Includes non-ad video in this app."]];
         [rows addObject:[self toggle:@"Video speed" feature:@"SpeedUpVideo" initial:YES]];
         [rows addObject:[self toggle:@"Force inline video" feature:@"ForceInline" initial:NO]];
-        [rows addObject:[self section:@"Ad countdowns" note:@"Speeds native and web countdowns. Server checks still apply."]];
+        [rows addObject:[self section:@"Ad countdowns" note:nil]];
         [rows addObject:[self toggle:@"Countdowns" feature:@"CompressTimers" initial:YES]];
-        [rows addObject:[self toggle:@"Gameplay clock" feature:@"AccelerateClock" initial:YES]];
-        [rows addObject:[self section:@"Completion" note:@"Uses supported SDK controls. The game handles rewards."]];
+        [rows addObject:[self toggle:@"Playable speed" feature:@"AccelerateClock" initial:YES]];
+        [rows addObject:[self section:@"Completion" note:nil]];
         [rows addObject:[self toggle:@"Playable assistance" feature:@"AutoInteract" initial:YES]];
         [rows addObject:[self toggle:@"Close completed ads" feature:@"AutoDismiss" initial:YES]];
         [rows addObject:[self toggle:@"Block ad redirects" feature:@"BlockRedirects" initial:YES]];

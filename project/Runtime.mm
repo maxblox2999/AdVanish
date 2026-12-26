@@ -50,7 +50,8 @@
         return ASPPreferenceFlag(values, key, fallback);
     };
     AVNOptions *options = [AVNOptions new];
-    options.enabled = flag(@"Enabled", YES);
+    NSString *displayName = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
+    options.enabled = flag(@"Enabled", YES) && !ASPExcludedApplication(bundle, displayName);
 #ifndef ADSPEED_JAILED
 #ifndef ADSPEED_FORCE_ON
     options.enabled = options.enabled && flag(@"AppEnabled", NO);
@@ -75,6 +76,7 @@
 @interface AVNRuntime : NSObject <WKScriptMessageHandler>
 @property (nonatomic, strong) AVNOptions *options;
 @property (nonatomic, strong) NSHashTable<WKWebView *> *pages;
+@property (nonatomic, strong) NSHashTable<WKWebView *> *pendingAuthorization;
 @property (nonatomic, copy) NSString *source;
 @property (nonatomic, copy) NSString *messageName;
 @property (nonatomic, strong) dispatch_source_t timer;
@@ -97,6 +99,7 @@
         runtime = [AVNRuntime new];
         runtime.options = [AVNOptions readConfiguration];
         runtime.pages = [NSHashTable weakObjectsHashTable];
+        runtime.pendingAuthorization = [NSHashTable weakObjectsHashTable];
         runtime.messageName = [@"AVN_" stringByAppendingString:NSUUID.UUID.UUIDString];
         AVNOptions *o = runtime.options;
         NSDictionary *configuration = @{
@@ -140,6 +143,7 @@
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
 }
 - (void)authorize:(WKWebView *)page {
+    if ([self.pendingAuthorization containsObject:page]) return;
     BOOL visible = UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
         page.window && ASPViewVisibleInSurface(page, page.window) &&
         (!page.window.windowScene || page.window.windowScene.activationState == UISceneActivationStateForegroundActive);
@@ -154,8 +158,15 @@
     }
     NSInteger context = visible && hit ? ASPManualSkipWebViewContext(page) : -1;
     id value = context < 0 ? @NO : context > 0 ? @YES : NSNull.null;
+    [self.pendingAuthorization addObject:page];
+    __weak AVNRuntime *weakSelf = self;
+    __weak WKWebView *weakPage = page;
     [page callAsyncJavaScript:@"if(window.__adspeed) window.__adspeed.setAdContext(context)"
-        arguments:@{@"context": value} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+        arguments:@{@"context": value} inFrame:nil inContentWorld:WKContentWorld.pageWorld
+        completionHandler:^(id result, NSError *error) {
+            WKWebView *current = weakPage;
+            if (current) [weakSelf.pendingAuthorization removeObject:current];
+        }];
 }
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     if (message.frameInfo.mainFrame && message.webView) [self authorize:message.webView];
@@ -209,6 +220,7 @@
     }
 }
 - (void)requestAdapters {
+    if (!self.options.enabled) return;
     @synchronized (self) {
         if (self.refreshQueued) return;
         self.refreshQueued = YES;
@@ -333,6 +345,7 @@ BOOL AVNBlockStorePresentation(UIViewController *presenter, UIViewController *co
 }
 
 void AVNFinishPlaybackRate(AVPlayer *player, float requested, float applied) {
+    if (!std::isfinite(requested) || !std::isfinite(applied)) return;
     if (applied == requested || requested <= 0 || ASPSpeedInternalChange()) return;
     if (player.rate >= applied * 0.9f) return;
     const float tiers[] = {80.0f, 40.0f, 20.0f, 16.0f, 8.0f, 4.0f, 2.0f};
@@ -358,7 +371,11 @@ static void AVNRemoveBanner(UIView *banner) {
 
 static void AVNBannerRejected(UIView *banner) {
     AVNRemoveBanner(banner);
+    static char pendingFailureKey;
+    if ([objc_getAssociatedObject(banner, &pendingFailureKey) boolValue]) return;
+    objc_setAssociatedObject(banner, &pendingFailureKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     dispatch_async(dispatch_get_main_queue(), ^{
+        @try {
         SEL getter = NSSelectorFromString(@"delegate");
         NSMethodSignature *signature = [banner methodSignatureForSelector:getter];
         if (!signature || signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') return;
@@ -370,6 +387,9 @@ static void AVNBannerRejected(UIView *banner) {
         NSError *error = [NSError errorWithDomain:@"com.maxblox2999.advanish" code:1
             userInfo:@{NSLocalizedDescriptionKey: @"Banner blocked by AdVanish."}];
         ((void (*)(id, SEL, id, id))objc_msgSend)(delegate, callback, banner, error);
+        } @finally {
+            objc_setAssociatedObject(banner, &pendingFailureKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
     });
 }
 
