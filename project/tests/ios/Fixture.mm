@@ -1193,7 +1193,6 @@ static void runFixture(ALBaseVideoViewController *owner) {
             owner.avPlayer.timeControlStatus == AVPlayerTimeControlStatusPlaying &&
             CMTimeGetSeconds(owner.avPlayer.currentTime) > 0.1;
     }, deadline, ^{
-        if (!testPendingCloseAcrossSessions(owner)) return;
         UIButton *button = skipButton();
         UIWindow *overlay = button.window;
         if (!check(!overlay.opaque && !overlay.rootViewController.view.opaque &&
@@ -1243,6 +1242,7 @@ static void runFixture(ALBaseVideoViewController *owner) {
         if (!testCreativeOwnership(owner)) return;
         if (!testMediatedOwnership(owner)) return;
         if (!testWebWindowExposure(owner)) return;
+        if (!testPendingCloseAcrossSessions(owner)) return;
         testAdaptiveRates(owner, ^{
             double before = CMTimeGetSeconds(owner.avPlayer.currentTime);
         NSTimeInterval requestStarted = NSProcessInfo.processInfo.systemUptime;
