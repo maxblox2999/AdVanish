@@ -1112,12 +1112,77 @@ static void testAdaptiveRates(ALBaseVideoViewController *owner, void (^next)(voi
     });
 }
 
+
+@interface HeldCloseWebView : WKWebView
+@property (nonatomic) NSUInteger inspections;
+@property (nonatomic, copy) void (^heldInspection)(id, NSError *);
+@end
+@implementation HeldCloseWebView
+- (void)callAsyncJavaScript:(NSString *)script arguments:(NSDictionary *)arguments inFrame:(WKFrameInfo *)frame
+    inContentWorld:(WKContentWorld *)world completionHandler:(void (^)(id, NSError *))completion {
+    if ([script containsString:@"inspectClose"]) {
+        self.inspections += 1;
+        self.heldInspection = completion;
+        return;
+    }
+    [super callAsyncJavaScript:script arguments:arguments inFrame:frame inContentWorld:world completionHandler:completion];
+}
+@end
+
+static BOOL testPendingCloseAcrossSessions(UIViewController *presenter) {
+    NSString *name = @"_TtC8UnityAds30WebViewContainerViewController";
+    Class cls = NSClassFromString(name);
+    if (!cls) {
+        cls = objc_allocateClassPair(FixtureUnityController.class, name.UTF8String, 0);
+        objc_registerClassPair(cls);
+    }
+    HeldCloseWebView *web = [[HeldCloseWebView alloc] initWithFrame:presenter.view.bounds configuration:[WKWebViewConfiguration new]];
+    FixtureUnityController *first = [cls new];
+    [presenter addChildViewController:first];
+    first.view.frame = presenter.view.bounds;
+    [presenter.view addSubview:first.view];
+    [first didMoveToParentViewController:presenter];
+    [first.view addSubview:web];
+    ASPManualSkipTrackController(first);
+    ASPAdCompletionTrackController(first);
+    if (!check(web.inspections == 1, @"A pending web Close starts one inspection")) return NO;
+    [web removeFromSuperview];
+    [first willMoveToParentViewController:nil];
+    [first.view removeFromSuperview];
+    [first removeFromParentViewController];
+    ASPAdCompletionTrackController(nil);
+    FixtureUnityController *second = [cls new];
+    [presenter addChildViewController:second];
+    second.view.frame = presenter.view.bounds;
+    [presenter.view addSubview:second.view];
+    [second didMoveToParentViewController:presenter];
+    [second.view addSubview:web];
+    ASPManualSkipTrackController(second);
+    for (NSUInteger attempt = 0; attempt < 20; attempt++) ASPAdCompletionTrackController(second);
+    if (!check(web.inspections == 1, @"A replacement ad cannot queue behind an unfinished web Close request")) return NO;
+    void (^reply)(id, NSError *) = web.heldInspection;
+    web.heldInspection = nil;
+    reply(nil, [NSError errorWithDomain:@"Fixture" code:1 userInfo:nil]);
+    ASPAdCompletionTrackController(second);
+    if (!check(web.inspections == 2, @"A stale WebKit reply releases the page for the current ad session")) return NO;
+    reply = web.heldInspection;
+    web.heldInspection = nil;
+    reply(nil, [NSError errorWithDomain:@"Fixture" code:1 userInfo:nil]);
+    [web removeFromSuperview];
+    [second willMoveToParentViewController:nil];
+    [second.view removeFromSuperview];
+    [second removeFromParentViewController];
+    ASPAdCompletionTrackController(nil);
+    return YES;
+}
+
 static void runFixture(ALBaseVideoViewController *owner) {
     if (!check(ASPSpeedRate() == 80, @"The shared native acceleration target is 80x")) return;
     ASPManualSkipTrackController(owner);
     ASPManualSkipConfigure(YES);
     ASPAdCompletionConfigure(YES);
     ASPAdCompletionInstallHooks();
+    if (!testPendingCloseAcrossSessions(owner)) return;
     MARewardedAd *sdk = [MARewardedAd new];
     sdk.delegate = owner;
     owner.rewardAd = rewardDescriptor(owner.currentAd);
