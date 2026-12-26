@@ -27,6 +27,7 @@
 @property (nonatomic, strong) NSMapTable<UIView *, NSMutableDictionary<NSString *, NSDictionary *> *> *closeActions;
 @property (nonatomic) BOOL webClosePending;
 @property (nonatomic) NSUInteger webCloseGeneration;
+@property (nonatomic, copy) NSString *webCloseSession;
 @property (nonatomic, weak) UIView *lastCloseView;
 @property (nonatomic) NSTimeInterval expires;
 @end
@@ -210,6 +211,7 @@ static void closeWebEndCard(ASPRewardSession *session, ASPAdSurface *surface) {
     WKWebView *page = surface.webViews.firstObject;
     if (!sessionVisible(session, page)) return;
     session.webClosePending = YES;
+    if (!session.webCloseSession) session.webCloseSession = NSUUID.UUID.UUIDString;
     NSUInteger generation = ++session.webCloseGeneration;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         if (session.webCloseGeneration == generation) {
@@ -217,8 +219,8 @@ static void closeWebEndCard(ASPRewardSession *session, ASPAdSurface *surface) {
             session.webClosePending = NO;
         }
     });
-    [page callAsyncJavaScript:@"return window.__adspeed && window.__adspeed.inspectClose ? window.__adspeed.inspectClose(adapter) : null"
-        arguments:@{@"adapter": session.google ? @"google" : (session.webAdapter ?: @"")} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id value, NSError *error) {
+    [page callAsyncJavaScript:@"return window.__adspeed && window.__adspeed.inspectClose ? window.__adspeed.inspectClose(adapter, closeSession) : null"
+        arguments:@{@"adapter": session.google ? @"google" : (session.webAdapter ?: @""), @"closeSession": session.webCloseSession} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id value, NSError *error) {
         if (session.webCloseGeneration != generation) return;
         if (error || ![value isKindOfClass:NSString.class] || ![value length] ||
             [value length] > 192 || !sessionVisible(session, page)) {

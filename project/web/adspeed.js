@@ -1174,6 +1174,7 @@
     var completedCloseNodes = new WeakMap();
     var closeSnapshot = null;
     var closeRequests = 0;
+    var closeSession = null;
     var closeSequence = 0;
 
     function closeRole(node, adapter) {
@@ -1225,10 +1226,16 @@
         return visible(node) && exposed(node, false);
     }
 
-    function inspectClose(adapter) {
+    function inspectClose(adapter, session) {
         closeSnapshot = null;
         if (adapter && adapter !== 'unity' && adapter !== 'mintegral' && adapter !== 'google') return null;
-        if (!automatic || !autoDismiss || !recognizedAd || pageHidden() || closeRequests >= 16) return null;
+        if (!automatic || !autoDismiss || !recognizedAd || pageHidden()) return null;
+        if (typeof session === 'string' && /^[a-f0-9-]{36}$/i.test(session) && session !== closeSession) {
+            closeSession = session;
+            completedCloseNodes = new WeakMap();
+            closeRequests = 0;
+        }
+        if (closeRequests >= 16) return null;
         var selector = 'button,[role="button"],[aria-label]';
         if (adapter === 'mintegral') selector = '[id="m-playable-skip"],[id="m-playable-close"]';
         if (adapter === 'google') selector += ',.simidCloseButtonButton,.simidRewardGrantedCloseButton';

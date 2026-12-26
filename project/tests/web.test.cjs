@@ -2609,3 +2609,33 @@ test('two end-card stages each retain five spaced close attempts', () => {
     }
     assert.equal(close.events.length, 10);
 });
+
+test('a new native completion session releases an exhausted reused webview', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const api = env.sandbox.__adspeed;
+    const first = '00000000-0000-0000-0000-000000000001';
+    const second = '00000000-0000-0000-0000-000000000002';
+    for (let attempt = 0; attempt < 16; attempt++) {
+        control(env, 'Close');
+        assert.equal(api.closeCompletedAd(api.inspectClose('unity', first)), true);
+    }
+    const reused = control(env, 'Close');
+    assert.equal(api.inspectClose('unity', first), null);
+    const fresh = api.inspectClose('unity', second);
+    assert.equal(typeof fresh, 'string');
+    assert.equal(api.closeCompletedAd(fresh), true);
+    assert.equal(api.inspectClose('unity', second), null);
+    assert.equal(reused.events.length, 1);
+});
+
+test('native close session changes invalidate earlier close tokens', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const api = env.sandbox.__adspeed;
+    control(env, 'Close');
+    const old = api.inspectClose('unity', '00000000-0000-0000-0000-000000000001');
+    const current = api.inspectClose('unity', '00000000-0000-0000-0000-000000000002');
+    assert.equal(api.closeCompletedAd(old), false);
+    const next = api.inspectClose('unity', '00000000-0000-0000-0000-000000000002');
+    assert.notEqual(current, next);
+    assert.equal(api.closeCompletedAd(next), true);
+});
