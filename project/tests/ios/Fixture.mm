@@ -999,7 +999,11 @@ static BOOL testWebWindowExposure(ALBaseVideoViewController *owner) {
     ASPManualSkipTrackWebView(web);
     if (!check(ASPManualSkipWebViewContext(web) == 0,
                @"An exposed unknown SDK web surface retains MRAID discovery")) return NO;
+    if (!check([[ASPManualSkipWebViewContexts(@[web]) objectForKey:web] integerValue] == 0,
+               @"Batched contexts preserve exposed unknown web discovery")) return NO;
     web.hidden = YES;
+    if (!check([[ASPManualSkipWebViewContexts(@[web]) objectForKey:web] integerValue] == -1,
+               @"A fresh batched context observes a hidden webview")) return NO;
     if (!check(ASPManualSkipWebViewContext(web) < 0, @"A hidden unknown SDK web surface is inactive")) return NO;
     web.hidden = NO;
     UIWindow *cover = [[UIWindow alloc] initWithFrame:window.bounds];
@@ -1010,7 +1014,11 @@ static BOOL testWebWindowExposure(ALBaseVideoViewController *owner) {
     ASPManualSkipTrackController(cover.rootViewController);
     if (!check(ASPManualSkipWebViewContext(web) < 0,
                @"A separate opaque window prevents underlying web authorization")) return NO;
+    if (!check([[ASPManualSkipWebViewContexts(@[web]) objectForKey:web] integerValue] == -1,
+               @"Batched contexts reject a webview behind another window")) return NO;
     cover.hidden = YES;
+    if (!check([[ASPManualSkipWebViewContexts(@[web]) objectForKey:web] integerValue] == 0,
+               @"Batched contexts refresh after an overlay is removed")) return NO;
     if (!check(ASPManualSkipWebViewContext(web) == 0,
                @"Removing a covering window restores unknown web discovery")) return NO;
     window.hidden = YES;

@@ -85,6 +85,7 @@
 - (void)begin;
 - (void)requestAdapters;
 - (void)refresh;
+- (void)authorize:(WKWebView *)page context:(NSInteger)context;
 - (void)observe:(UIViewController *)controller;
 - (void)mount:(WKWebView *)page;
 - (void)prepare:(WKWebViewConfiguration *)configuration;
@@ -143,6 +144,9 @@
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
 }
 - (void)authorize:(WKWebView *)page {
+    [self authorize:page context:ASPManualSkipWebViewContext(page)];
+}
+- (void)authorize:(WKWebView *)page context:(NSInteger)resolvedContext {
     if ([self.pendingAuthorization containsObject:page]) return;
     BOOL visible = UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
         page.window && ASPViewVisibleInSurface(page, page.window) &&
@@ -156,7 +160,7 @@
             hit = target == page || [target isDescendantOfView:page];
         }
     }
-    NSInteger context = visible && hit ? ASPManualSkipWebViewContext(page) : -1;
+    NSInteger context = visible && hit ? resolvedContext : -1;
     id value = context < 0 ? @NO : context > 0 ? @YES : NSNull.null;
     [self.pendingAuthorization addObject:page];
     __weak AVNRuntime *weakSelf = self;
@@ -199,7 +203,12 @@
     BOOL active = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
     ASPAdCompletionTrackController(nil);
     NSArray<ASPAdSurface *> *surfaces = ASPManualSkipAdSurfaces();
-    for (WKWebView *page in self.pages.allObjects) [self authorize:page];
+    NSArray<WKWebView *> *pages = self.pages.allObjects;
+    NSMapTable<WKWebView *, NSNumber *> *contexts = ASPManualSkipWebViewContexts(pages);
+    for (WKWebView *page in pages) {
+        NSNumber *context = [contexts objectForKey:page];
+        [self authorize:page context:context ? context.integerValue : -1];
+    }
     if (active) {
         for (ASPAdSurface *surface in surfaces) {
             ASPAdCompletionTrackController(surface.owner);

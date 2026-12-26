@@ -116,6 +116,22 @@ NSInteger ASPManualSkipWebViewContext(WKWebView *view) {
     return -1;
 }
 
+NSMapTable<WKWebView *, NSNumber *> *ASPManualSkipWebViewContexts(NSArray<WKWebView *> *views) {
+    NSMapTable<WKWebView *, NSNumber *> *contexts = [NSMapTable strongToStrongObjectsMapTable];
+    if (!NSThread.isMainThread || views.count == 0) return contexts;
+    NSArray<ASPAdSurface *> *surfaces = activeSurfaces(NO);
+    for (WKWebView *view in views) {
+        NSInteger context = -1;
+        for (ASPAdSurface *surface in surfaces) {
+            if (![surface.webViews containsObject:view]) continue;
+            context = surface.recognized ? 1 : 0;
+            break;
+        }
+        [contexts setObject:@(context) forKey:view];
+    }
+    return contexts;
+}
+
 @interface ASPWebSnapshot : NSObject
 @property (nonatomic, weak) WKWebView *web;
 @property (nonatomic, copy) NSString *token;
