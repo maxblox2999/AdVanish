@@ -380,7 +380,7 @@ static ALMediatedAd *rewardDescriptor(ALAd *creative) {
     invalid.requests = NSMutableArray.array;
     AVNFinishPlaybackRate(invalid, NAN, NAN);
     AVNFinishPlaybackRate(invalid, 1, INFINITY);
-    if (!check(invalid.requests.count == 0, @"Nonfinite playback rates never trigger fallback writes")) return YES;
+    if (!check(invalid.requests.count == 0, @"Nonfinite playback rates never trigger fallback writes")) return;
     id runtime = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"AVNRuntime"), NSSelectorFromString(@"shared"));
     id options = [runtime valueForKey:@"options"];
     BOOL redirects = [[options valueForKey:@"redirects"] boolValue];
