@@ -65,7 +65,17 @@ static NSUInteger visibleSkipWindows(void) {
 - (void)bannerView:(UIView *)banner didFailToReceiveAdWithError:(NSError *)error {
     self.failures += 1;
     self.error = error;
-    if (self.retry) [(GADBannerView *)banner loadRequest:nil];
+    if (self.retry) {
+        id runtime = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"AVNRuntime"), NSSelectorFromString(@"shared"));
+        id options = [runtime valueForKey:@"options"];
+        id blocked = [options valueForKey:@"blockBanners"];
+        [options setValue:@YES forKey:@"blockBanners"];
+        @try {
+            [(GADBannerView *)banner loadRequest:nil];
+        } @finally {
+            [options setValue:blocked forKey:@"blockBanners"];
+        }
+    }
 }
 @end
 static FixtureBannerDelegate *bannerDelegate;
