@@ -1182,7 +1182,6 @@ static void runFixture(ALBaseVideoViewController *owner) {
     ASPManualSkipConfigure(YES);
     ASPAdCompletionConfigure(YES);
     ASPAdCompletionInstallHooks();
-    if (!testPendingCloseAcrossSessions(owner)) return;
     MARewardedAd *sdk = [MARewardedAd new];
     sdk.delegate = owner;
     owner.rewardAd = rewardDescriptor(owner.currentAd);
@@ -1194,6 +1193,7 @@ static void runFixture(ALBaseVideoViewController *owner) {
             owner.avPlayer.timeControlStatus == AVPlayerTimeControlStatusPlaying &&
             CMTimeGetSeconds(owner.avPlayer.currentTime) > 0.1;
     }, deadline, ^{
+        if (!testPendingCloseAcrossSessions(owner)) return;
         UIButton *button = skipButton();
         UIWindow *overlay = button.window;
         if (!check(!overlay.opaque && !overlay.rootViewController.view.opaque &&
