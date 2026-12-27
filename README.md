@@ -35,7 +35,7 @@ Rewards and server validation stay with the app.
   
 > [!IMPORTANT]
 > Some ads may not accelerate or close. Automatic completion supports a limited set of providers. Separate ad timers can remain at normal speed. Report failures through Issues; include the app, ad behavior, and installed version.
->
+
 > [!NOTE]
 > AdVanish accelerates ads and closes them where supported. It works inside authorized iOS/iPadOS apps, not Safari. YouTube, Spotify, and Roblox are unsupported.
 
@@ -51,7 +51,7 @@ Source code, tests, and build tools are located in [`project/`](project/).
 [maxblox2999](https://github.com/maxblox2999)  [Changes](project/docs/CHANGES.md)  [License](LICENSE)
 
 
-## **AdVanish is no longer actively maintained but has not been discontinued. The project may be resumed or archived in the future, but I will most likely return to it. There is currently no estimated return date, as I am busy.**
+## **AdVanish is now actively maintained, i have decided to work on it again!
 
 
 ## Star History
