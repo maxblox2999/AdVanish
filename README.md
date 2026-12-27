@@ -52,10 +52,6 @@ Source code, tests, and build tools are located in [`project/`](project/).
 
 [maxblox2999](https://github.com/maxblox2999)  [Changes](project/docs/CHANGES.md)  [License](LICENSE)
 
-
-## **AdVanish is no longer actively maintained but has not been discontinued. The project may be resumed or archived in the future, but I will most likely return to it. There is currently no estimated return date, as I am busy.**
-
-
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/chart?repos=advanish/advanish&type=timeline&legend=bottom-right)](https://www.star-history.com/?repos=advanish%2Fadvanish&type=timeline&legend=bottom-right)
+[![Star History Chart](https://api.star-history.com/chart?repos=maxblox2999/AdVanish&type=timeline&legend=bottom-right)](https://www.star-history.com/?repos=maxblox2999%2FAdVanish&type=timeline&legend=bottom-right)
