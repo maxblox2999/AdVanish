@@ -32,12 +32,12 @@ Rewards and server validation stay with the app.
 ## Support
 
 - **Compatibility:** Rootless, rootful, RootHide, and jailed injection.
-- **iOS Versions:** iOS 15-18. *(iOS 26 is experimental)*
+- **iOS Versions:** iOS 15-18. *(iOS 26 is experimental)* (also works on ipad OS but only tested on 17.7.12)
 - **Ad Types:** Supports reward-based ads, including server-sided ones. Designed to be universal, but it may not detect every ad type.
   
 > [!IMPORTANT]
 > Some ads may not accelerate or close. Automatic completion supports a limited set of providers. Separate ad timers can remain at normal speed. Report failures through Issues; include the app, ad behavior, and installed version.
->
+
 > [!NOTE]
 > AdVanish accelerates ads and closes them where supported. It works inside authorized iOS/iPadOS apps, not Safari. YouTube, Spotify, and Roblox are unsupported.
 
@@ -49,8 +49,12 @@ Source code, tests, and build tools are located in [`project/`](project/).
 
 > [!CAUTION]
 > Use AdVanish only in apps you have permission to test.
+>
+> AdVanish is now actively maintained as before it was not.
+> This project is currently maintained by AI
 
 [maxblox2999](https://github.com/maxblox2999)  [Changes](project/docs/CHANGES.md)  [License](LICENSE)
+
 
 ## Star History
 
