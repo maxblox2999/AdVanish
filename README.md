@@ -30,7 +30,7 @@ Rewards and server validation stay with the app.
 ## Support
 
 - **Compatibility:** Rootless, rootful, RootHide, and jailed injection.
-- **iOS Versions:** iOS 15-18. *(iOS 26 is experimental)*
+- **iOS Versions:** iOS 15-18. *(iOS 26 is experimental)* (also works on ipad OS but only tested on 17.7.12)
 - **Ad Types:** Supports reward-based ads, including server-sided ones. Designed to be universal, but it may not detect every ad type.
   
 > [!IMPORTANT]
