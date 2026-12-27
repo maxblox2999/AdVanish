@@ -59,7 +59,7 @@ jobs:
   checks:
     name: checks
     timeout-minutes: 90
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || (github.event_name == 'pull_request' && 'macos-15-intel') || 'macos-15' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify runner retry commit
@@ -82,7 +82,7 @@ jobs:
           node scripts/embed-web.cjs
           node --test tests/web.test.cjs
           git diff --exit-code -- AdSpeedWebScript.h
-          bash -n scripts/setup-theos.sh scripts/build.sh
+          for script in scripts/*.sh; do bash -n "$script"; done
           python3 -m py_compile scripts/*.py
           python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Test Chromium media and playable paths
@@ -160,7 +160,7 @@ jobs:
           overwrite: true
       - name: Install packaging tools
         id: tools
-        run: brew install ldid dpkg make
+        run: bash scripts/install-package-tools.sh
       - name: Package rootless
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         timeout-minutes: 15
