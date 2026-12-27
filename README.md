@@ -3,6 +3,8 @@
 
 # AdVanish
 
+**🎄 Merry Christmas! We’re back.** Thanks for sticking with AdVanish and sending in bug reports.
+
 Hate having ads shoved in your face? Got a jailbroken device? **AdVanish has you covered!**
 
 Built for modern iOS versions, with support for different jailbreak types, plus a jailed build for devices without a jailbreak.
