@@ -20,6 +20,7 @@ on:
         options:
           - macos-15
           - macos-15-intel
+          - macos-26
       runner_fallback:
         description: Internal runner retry (prevents retry loops)
         type: boolean
@@ -57,8 +58,8 @@ jobs:
 
   checks:
     name: checks
-    timeout-minutes: 30
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 90
+    runs-on: ${{ inputs.runner || (github.event_name == 'pull_request' && 'macos-15-intel') || 'macos-15' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify runner retry commit
@@ -81,7 +82,7 @@ jobs:
           node scripts/embed-web.cjs
           node --test tests/web.test.cjs
           git diff --exit-code -- AdSpeedWebScript.h
-          bash -n scripts/setup-theos.sh scripts/build.sh
+          for script in scripts/*.sh; do bash -n "$script"; done
           python3 -m py_compile scripts/*.py
           python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Test Chromium media and playable paths
@@ -157,46 +158,37 @@ jobs:
             project/dist/ios/ios-injected-manual-diagnostics.json
           if-no-files-found: error
           overwrite: true
-
-  rootless:
-    name: package (rootless)
-    needs: [checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' }}
-    uses: ./.github/workflows/package.yml
-    with:
-      variant: rootless
-      runner: ${{ inputs.runner || 'macos-15' }}
-
-  jailed:
-    name: package (jailed)
-    needs: [checks, rootless]
-    if: ${{ !cancelled() && needs.checks.result == 'success' }}
-    uses: ./.github/workflows/package.yml
-    with:
-      variant: jailed
-      runner: ${{ inputs.runner || 'macos-15' }}
-
-  rootful:
-    name: package (rootful)
-    needs: [checks, jailed]
-    if: ${{ !cancelled() && needs.checks.result == 'success' }}
-    uses: ./.github/workflows/package.yml
-    with:
-      variant: rootful
-      runner: ${{ inputs.runner || 'macos-15' }}
-
-  roothide:
-    name: package (roothide)
-    needs: [checks, rootful]
-    if: ${{ !cancelled() && needs.checks.result == 'success' }}
-    uses: ./.github/workflows/package.yml
-    with:
-      variant: roothide
-      runner: ${{ inputs.runner || 'macos-15' }}
+      - name: Install packaging tools
+        id: tools
+        run: bash scripts/install-package-tools.sh
+      - name: Package rootless
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 15
+        uses: ./.github/actions/package
+        with:
+          variant: rootless
+      - name: Package jailed
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 15
+        uses: ./.github/actions/package
+        with:
+          variant: jailed
+      - name: Package rootful
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 15
+        uses: ./.github/actions/package
+        with:
+          variant: rootful
+      - name: Package roothide
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 15
+        uses: ./.github/actions/package
+        with:
+          variant: roothide
 
   release:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [checks, rootless, jailed, rootful, roothide]
+    needs: [checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write

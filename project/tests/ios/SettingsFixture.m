@@ -67,6 +67,14 @@ static void require(BOOL value, NSString *name) {
             !ASPAppStoreURL([NSURL URLWithString:@"https://apps.apple.com.evil.test/app/id1"]) &&
             !ASPAppStoreURL([NSURL URLWithString:@"https://example.com"]),
             @"Store URL matching excludes ordinary and lookalike hosts");
+        require(ASPExcludedApplication(@"com.spotify.client", @"Music") &&
+            ASPExcludedApplication(@"com.supercell.clashroyale", @"Game") &&
+            ASPExcludedApplication(@"com.apple.mobilemail", @"Mail") &&
+            ASPExcludedApplication(@"unknown.identifier", @"WhatsApp"),
+            @"Excluded apps match bundle identity and exact display names");
+        require(!ASPExcludedApplication(@"com.example.game", @"Music puzzle") &&
+            !ASPExcludedApplication(@"com.example.discordance", @"Discordance"),
+            @"Unrelated games remain eligible");
         ThrowingProxy *proxy = [ThrowingProxy new];
         require(AVNSettingsObject(proxy, @"value") == nil, @"An unavailable registry getter is contained");
         require(AVNSettingsObject(proxy, @"primitive") == nil, @"Primitive private getters are never treated as object pointers");

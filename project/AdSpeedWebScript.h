@@ -1176,6 +1176,7 @@ static const char kAdSpeedWebScript[] = R"ADSPEEDJS(// Copyright (C) 2026 maxblo
     var completedCloseNodes = new WeakMap();
     var closeSnapshot = null;
     var closeRequests = 0;
+    var closeSession = null;
     var closeSequence = 0;
 
     function closeRole(node, adapter) {
@@ -1227,10 +1228,16 @@ static const char kAdSpeedWebScript[] = R"ADSPEEDJS(// Copyright (C) 2026 maxblo
         return visible(node) && exposed(node, false);
     }
 
-    function inspectClose(adapter) {
+    function inspectClose(adapter, session) {
         closeSnapshot = null;
         if (adapter && adapter !== 'unity' && adapter !== 'mintegral' && adapter !== 'google') return null;
-        if (!automatic || !autoDismiss || !recognizedAd || pageHidden() || closeRequests >= 8) return null;
+        if (!automatic || !autoDismiss || !recognizedAd || pageHidden()) return null;
+        if (typeof session === 'string' && /^[a-f0-9-]{36}$/i.test(session) && session !== closeSession) {
+            closeSession = session;
+            completedCloseNodes = new WeakMap();
+            closeRequests = 0;
+        }
+        if (closeRequests >= 16) return null;
         var selector = 'button,[role="button"],[aria-label]';
         if (adapter === 'mintegral') selector = '[id="m-playable-skip"],[id="m-playable-close"]';
         if (adapter === 'google') selector += ',.simidCloseButtonButton,.simidRewardGrantedCloseButton';
@@ -1257,7 +1264,7 @@ static const char kAdSpeedWebScript[] = R"ADSPEEDJS(// Copyright (C) 2026 maxblo
         closeSnapshot = null;
         if (!snapshot || snapshot.token !== token || snapshot.expires < dateNow() ||
             snapshot.context !== contextGeneration || !automatic || !autoDismiss || !recognizedAd ||
-            pageHidden() || closeRequests >= 8 || !closeControl(snapshot.node, snapshot.adapter) ||
+            pageHidden() || closeRequests >= 16 || !closeControl(snapshot.node, snapshot.adapter) ||
             snapshot.role !== closeRole(snapshot.node, snapshot.adapter)) return false;
         var completed = completedCloseNodes.get(snapshot.node);
         if (!completed) {

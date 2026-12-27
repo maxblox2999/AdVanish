@@ -1,6 +1,7 @@
 // Copyright (C) 2026 maxblox2999. See LICENSE and NOTICE.md.
 #import "AVNRuntime.h"
 #import "ASPTimers.h"
+#include <cmath>
 #import <StoreKit/StoreKit.h>
 
 %group AVNPlaybackHooks
@@ -21,7 +22,7 @@
     @try {
         %orig(applied);
     } @catch (NSException *exception) {
-        if (applied == rate) @throw;
+        if (applied == rate || !std::isfinite(rate)) @throw;
     }
     AVNFinishPlaybackRate(self, rate, applied);
 }
@@ -31,7 +32,11 @@
 }
 - (void)playImmediatelyAtRate:(float)rate {
     float applied = AVNPlaybackRate(rate);
-    %orig(applied);
+    @try {
+        %orig(applied);
+    } @catch (NSException *exception) {
+        if (applied == rate || !std::isfinite(rate)) @throw;
+    }
     AVNFinishPlaybackRate(self, rate, applied);
 }
 %end

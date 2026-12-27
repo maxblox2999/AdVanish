@@ -2310,7 +2310,7 @@ test('web dismissal rejects install links and central game X controls', () => {
 
 test('web end-card action requests have a bounded per-document limit', () => {
     const env = closingEnvironment({autoDismiss: true});
-    for (let index = 0; index < 8; index++) {
+    for (let index = 0; index < 16; index++) {
         control(env, 'Close');
         assert.equal(env.sandbox.__adspeed.closeCompletedAd(env.sandbox.__adspeed.inspectClose()), true);
     }
@@ -2356,8 +2356,8 @@ test('reused web Close nodes reject countdowns and retain the action limit', () 
         assert.equal(api.closeCompletedAd(api.inspectClose()), true);
     }
     close.textContent = 'Schließen';
-    assert.equal(api.inspectClose(), null);
-    assert.equal(close.events.length, 8);
+    assert.equal(api.closeCompletedAd(api.inspectClose()), true);
+    assert.equal(close.events.length, 9);
 });
 
 test('web ad context changes do not replay a consumed Close role', () => {
@@ -2593,4 +2593,49 @@ test('pending Close retries stop for hidden, disabled or replaced ad context', (
         assert.equal(api.closeCompletedAd(token), false);
         assert.equal(close.events.length, 1);
     }
+});
+
+test('two end-card stages each retain five spaced close attempts', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const close = control(env, 'Close');
+    const api = env.sandbox.__adspeed;
+    for (const role of ['Close', 'Dismiss ad']) {
+        close.textContent = role;
+        for (let attempt = 0; attempt < 5; attempt++) {
+            env.advance(750);
+            assert.equal(api.closeCompletedAd(api.inspectClose()), true);
+        }
+        assert.equal(api.inspectClose(), null);
+    }
+    assert.equal(close.events.length, 10);
+});
+
+test('a new native completion session releases an exhausted reused webview', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const api = env.sandbox.__adspeed;
+    const first = '00000000-0000-0000-0000-000000000001';
+    const second = '00000000-0000-0000-0000-000000000002';
+    for (let attempt = 0; attempt < 16; attempt++) {
+        control(env, 'Close');
+        assert.equal(api.closeCompletedAd(api.inspectClose('unity', first)), true);
+    }
+    const reused = control(env, 'Close');
+    assert.equal(api.inspectClose('unity', first), null);
+    const fresh = api.inspectClose('unity', second);
+    assert.equal(typeof fresh, 'string');
+    assert.equal(api.closeCompletedAd(fresh), true);
+    assert.equal(api.inspectClose('unity', second), null);
+    assert.equal(reused.events.length, 1);
+});
+
+test('native close session changes invalidate earlier close tokens', () => {
+    const env = closingEnvironment({autoDismiss: true});
+    const api = env.sandbox.__adspeed;
+    control(env, 'Close');
+    const old = api.inspectClose('unity', '00000000-0000-0000-0000-000000000001');
+    const current = api.inspectClose('unity', '00000000-0000-0000-0000-000000000002');
+    assert.equal(api.closeCompletedAd(old), false);
+    const next = api.inspectClose('unity', '00000000-0000-0000-0000-000000000002');
+    assert.notEqual(current, next);
+    assert.equal(api.closeCompletedAd(next), true);
 });

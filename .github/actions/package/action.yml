@@ -1,0 +1,33 @@
+name: Build and verify package
+description: Compile one variant in a clean checkout and upload its verified files.
+inputs:
+  variant:
+    description: Package variant
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Compile and inspect
+      id: compile
+      shell: bash
+      env:
+        VARIANT: ${{ inputs.variant }}
+      run: |
+        set -euo pipefail
+        case "$VARIANT" in rootless|jailed|rootful|roothide) ;; *) exit 2 ;; esac
+        work="$RUNNER_TEMP/package-$VARIANT"
+        git -C "$GITHUB_WORKSPACE" worktree add --detach "$work" "$GITHUB_SHA"
+        cd "$work/project"
+        tools="$RUNNER_TEMP/advanish-tools"
+        if [ "$VARIANT" = roothide ]; then tools="$RUNNER_TEMP/roothide-tools"; fi
+        bash scripts/setup-theos.sh "$tools" "$VARIANT"
+        export THEOS="$tools/theos"
+        export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
+        bash scripts/build.sh "$VARIANT"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+      with:
+        name: advanish-${{ inputs.variant }}-${{ github.sha }}
+        path: ${{ runner.temp }}/package-${{ inputs.variant }}/project/dist/${{ inputs.variant }}/
+        if-no-files-found: error
+        overwrite: true

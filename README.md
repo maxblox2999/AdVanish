@@ -3,6 +3,8 @@
 
 # AdVanish
 
+**🎄 Merry Christmas! We’re back.** Thanks for sticking with AdVanish and sending in bug reports.
+
 Hate having ads shoved in your face? Got a jailbroken device? **AdVanish has you covered!**
 
 Built for modern iOS versions, with support for different jailbreak types, plus a jailed build for devices without a jailbreak.
@@ -47,7 +49,7 @@ Source code, tests, and build tools are located in [`project/`](project/).
 
 > [!CAUTION]
 > Use AdVanish only in apps you have permission to test.
-> 
+>
 > AdVanish is now actively maintained as before it was not.
 > This project is currently maintained by AI
 
@@ -56,4 +58,4 @@ Source code, tests, and build tools are located in [`project/`](project/).
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/chart?repos=advanish/advanish&type=timeline&legend=bottom-right)](https://www.star-history.com/?repos=advanish%2Fadvanish&type=timeline&legend=bottom-right)
+[![Star History Chart](https://api.star-history.com/chart?repos=maxblox2999/AdVanish&type=timeline&legend=bottom-right)](https://www.star-history.com/?repos=maxblox2999%2FAdVanish&type=timeline&legend=bottom-right)

@@ -19,6 +19,7 @@ ASPAdSurface *ASPManualSkipSurfaceForPlayer(AVPlayer *player, BOOL recognizedOnl
 BOOL ASPManualSkipIsAdWebView(WKWebView *view);
 // -1: covered/inactive, 0: exposed unknown surface, 1: exposed recognized ad.
 NSInteger ASPManualSkipWebViewContext(WKWebView *view);
+NSMapTable<WKWebView *, NSNumber *> *ASPManualSkipWebViewContexts(NSArray<WKWebView *> *views);
 #ifdef __cplusplus
 }
 #endif

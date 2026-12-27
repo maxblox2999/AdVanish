@@ -27,6 +27,7 @@
 @property (nonatomic, strong) NSMapTable<UIView *, NSMutableDictionary<NSString *, NSDictionary *> *> *closeActions;
 @property (nonatomic) BOOL webClosePending;
 @property (nonatomic) NSUInteger webCloseGeneration;
+@property (nonatomic, copy) NSString *webCloseSession;
 @property (nonatomic, weak) UIView *lastCloseView;
 @property (nonatomic) NSTimeInterval expires;
 @end
@@ -47,6 +48,7 @@ static BOOL gAutoDismiss;
 static NSMutableArray<ASPRewardSession *> *sessions;
 static NSMutableSet<NSString *> *installed;
 static char kCloseTapRegistration;
+static char kWebCloseOperation;
 
 static BOOL namedKind(id object, NSString *name) {
     Class cls = NSClassFromString(name);
@@ -206,10 +208,18 @@ static BOOL sessionVisible(ASPRewardSession *session, WKWebView *page) {
 }
 
 static void closeWebEndCard(ASPRewardSession *session, ASPAdSurface *surface) {
-    if (session.webClosePending || surface.webViews.count != 1 || session.closeCount >= 8) return;
+    if (session.webClosePending || surface.webViews.count != 1 || session.closeCount >= 16) return;
     WKWebView *page = surface.webViews.firstObject;
-    if (!sessionVisible(session, page)) return;
+    if (!sessionVisible(session, page) || objc_getAssociatedObject(page, &kWebCloseOperation)) return;
+    NSObject *operation = [NSObject new];
+    objc_setAssociatedObject(page, &kWebCloseOperation, operation, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    void (^releaseOperation)(void) = ^{
+        if (objc_getAssociatedObject(page, &kWebCloseOperation) == operation) {
+            objc_setAssociatedObject(page, &kWebCloseOperation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    };
     session.webClosePending = YES;
+    if (!session.webCloseSession) session.webCloseSession = NSUUID.UUID.UUIDString;
     NSUInteger generation = ++session.webCloseGeneration;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         if (session.webCloseGeneration == generation) {
@@ -217,17 +227,22 @@ static void closeWebEndCard(ASPRewardSession *session, ASPAdSurface *surface) {
             session.webClosePending = NO;
         }
     });
-    [page callAsyncJavaScript:@"return window.__adspeed && window.__adspeed.inspectClose ? window.__adspeed.inspectClose(adapter) : null"
-        arguments:@{@"adapter": session.google ? @"google" : (session.webAdapter ?: @"")} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id value, NSError *error) {
-        if (session.webCloseGeneration != generation) return;
+    [page callAsyncJavaScript:@"return window.__adspeed && window.__adspeed.inspectClose ? window.__adspeed.inspectClose(adapter, closeSession) : null"
+        arguments:@{@"adapter": session.google ? @"google" : (session.webAdapter ?: @""), @"closeSession": session.webCloseSession} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id value, NSError *error) {
+        if (session.webCloseGeneration != generation) {
+            releaseOperation();
+            return;
+        }
         if (error || ![value isKindOfClass:NSString.class] || ![value length] ||
             [value length] > 192 || !sessionVisible(session, page)) {
             session.webClosePending = NO;
+            releaseOperation();
             return;
         }
         [page callAsyncJavaScript:@"return window.__adspeed && window.__adspeed.closeCompletedAd ? window.__adspeed.closeCompletedAd(token) : false"
             arguments:@{@"token": value} inFrame:nil inContentWorld:WKContentWorld.pageWorld
             completionHandler:^(id handled, NSError *failure) {
+            releaseOperation();
             if (session.webCloseGeneration != generation) return;
             session.webClosePending = NO;
             if (!failure && [handled isEqual:@YES]) {
@@ -392,7 +407,7 @@ static NSString *closeActionKey(UIView *close, ASPAdSurface *surface) {
 
 static void closeIfEligible(ASPRewardSession *session) {
     BOOL eligible = session.webAdapter || (session.requiresReward ? session.rewarded : session.videoCompleted);
-    if (!gAutoDismiss || !eligible || session.closeRequested || session.invalidated || session.closeCount >= 8 ||
+    if (!gAutoDismiss || !eligible || session.closeRequested || session.invalidated || session.closeCount >= 16 ||
         session.expires <= NSProcessInfo.processInfo.systemUptime) return;
     for (ASPAdSurface *surface in ASPManualSkipAdSurfaces()) {
         if (!sameOwner(session, surface)) continue;
