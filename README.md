@@ -47,11 +47,11 @@ Source code, tests, and build tools are located in [`project/`](project/).
 
 > [!CAUTION]
 > Use AdVanish only in apps you have permission to test.
+> 
+> AdVanish is now actively maintained as before it was not.
+> This project is currently maintained by AI
 
 [maxblox2999](https://github.com/maxblox2999)  [Changes](project/docs/CHANGES.md)  [License](LICENSE)
-
-
-## **AdVanish is now actively maintained, i have decided to work on it again!
 
 
 ## Star History
