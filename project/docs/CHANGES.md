@@ -1,5 +1,13 @@
 # Changes
 
+## 0.8.14
+
+- Retry an ignored eligible Close control up to five times, with at least 750 ms between attempts.
+- Recheck the ad, reward requirements and control before each attempt.
+- Fix cancellation callbacks when an SDK reuses its App Store product sheet.
+- Recognize Unity and Mintegral controller subclasses for completion handling.
+- Keep 80x acceleration and manual mode.
+
 ## 0.8.13
 
 - Added Unity and Mintegral SDK-owned Close handling and Google SIMID controls.
