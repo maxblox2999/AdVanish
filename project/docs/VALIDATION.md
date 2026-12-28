@@ -1,6 +1,6 @@
 # Tests
 
-From project/:
+Run from `project/`.
 
 ```sh
 node scripts/embed-web.cjs
@@ -9,7 +9,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 node tests/browser/verify.cjs
 ```
 
-Browser tests need Node.js 22+ and Edge, or Chromium set through BROWSER_PATH.
+Browser tests need Node.js 22+ and Edge. To use Chromium, set `BROWSER_PATH` to its executable.
 
 With Xcode and an iOS Simulator on macOS:
 
@@ -19,8 +19,8 @@ python3 scripts/test-ios.py --video tests/ios/fixture.mp4 --injected --output di
 python3 scripts/test-ios.py --video tests/ios/fixture.mp4 --injected --manual --output dist/ios-injected-manual.json
 ```
 
-Actions checks production Settings, native playback, injected hooks and manual mode. UIKit, AVPlayer and WebKit are real; SDK callbacks and rate rejection are mocked. Browser checks cover media, timers, playables, frames, controls and animations.
+GitHub Actions exercises Settings, native playback, injected hooks and manual mode in the iOS Simulator. The fixtures use UIKit, AVPlayer and WebKit. SDK callbacks and playback-rate rejection are mocked. Browser tests cover media, timers, playables, frames, controls and animations.
 
 Package checks cover layout, architectures, dependencies and minimum iOS. Release reports identify the tested commit.
 
-In the tested app on a rootless iPhone, Unity automatic closing and reward payouts passed. New Google and Mintegral completion paths still need live verification. Moloco auto-close is unsupported. Simulator results do not prove other games or server reward flows.
+Unity auto-close and reward payouts passed in one app on a rootless iPhone. Google and Mintegral completion still need live verification. Moloco auto-close is unsupported.
