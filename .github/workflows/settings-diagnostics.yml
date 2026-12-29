@@ -1,0 +1,36 @@
+name: Settings diagnostics
+on: pull_request
+permissions:
+  actions: read
+jobs:
+  diagnose:
+    if: github.event.pull_request.number == 13
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read previous simulator results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import io, json, os, subprocess, zipfile
+          for artifact in [18178138046, 18177916171]:
+              data = subprocess.run(["gh","api",f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{artifact}/zip"],capture_output=True)
+              if data.returncode:
+                  print(data.stderr.decode()[-150:])
+                  continue
+              archive = zipfile.ZipFile(io.BytesIO(data.stdout))
+              for name in archive.namelist():
+                  info = json.loads(archive.read(name))
+                  progress = json.loads(info.get("progress", "{}"))
+                  print(artifact,progress.get("lastCheck"),info.get("error"))
+                  for crash in info.get("crash_reports",[]):
+                      try:
+                          report = json.loads(crash["content"].split("\n",1)[1])
+                          print(report.get("exception"),report.get("termination"))
+                          for thread in report.get("threads",[]):
+                              if thread.get("triggered"):
+                                  print([frame.get("symbol") for frame in thread.get("frames",[])[:25]])
+                      except Exception:
+                          print(crash["name"])
+                  print([l[-240:] for l in info.get("simulator_log","").splitlines() if any(w in l.lower() for w in ["exception","abort","crash","invalid","terminate","signal"])][-8:])
+          PY
