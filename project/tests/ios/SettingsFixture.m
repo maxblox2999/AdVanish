@@ -29,8 +29,17 @@ static void require(BOOL value, NSString *name) {
 
 @interface ReentrantSettingsController : AVNSettingsController
 @property (nonatomic) NSUInteger titleDepth;
+@property (nonatomic, strong) NSDate *fixtureDate;
+@property (nonatomic) NSUInteger confettiCount;
 @end
 @implementation ReentrantSettingsController
+- (void)startConfetti {
+    [super startConfetti];
+    if (self.confetti) self.confettiCount++;
+}
+- (NSDate *)themeDate {
+    return self.fixtureDate ?: [super themeDate];
+}
 - (void)setTitle:(NSString *)title {
     if (++self.titleDepth > 8) [NSException raise:@"FixtureFailure" format:@"Recursive title/specifier construction"];
     [self specifiers];
@@ -44,6 +53,36 @@ static void require(BOOL value, NSString *name) {
     return @[@{@"identifier": @"com.maxblox2999.fixture", @"title": @"Fixture game"}];
 }
 @end
+
+static NSDate *localNoon(NSInteger year, NSInteger month, NSInteger day) {
+    NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    calendar.timeZone = NSTimeZone.localTimeZone;
+    NSDateComponents *parts = [NSDateComponents new];
+    parts.year = year;
+    parts.month = month;
+    parts.day = day;
+    parts.hour = 12;
+    return [calendar dateFromComponents:parts];
+}
+
+static void checkHolidays(void) {
+    for (NSNumber *date in @[@101, @214, @317, @322, @401, @422, @504, @704, @1031, @1224, @1225, @1231]) {
+        AVNHoliday *event = [AVNHoliday holidayOnDate:localNoon(2026, date.integerValue / 100, date.integerValue % 100)];
+        require(event.day == date.integerValue && event.greeting.length && event.color &&
+            [UIImage systemImageNamed:event.symbol], [NSString stringWithFormat:@"Theme for %@", date]);
+    }
+    require([AVNHoliday holidayOnDate:localNoon(2026, 11, 26)].day == 1100 &&
+            [AVNHoliday holidayOnDate:localNoon(2027, 11, 25)].day == 1100 &&
+            ![AVNHoliday holidayOnDate:localNoon(2026, 11, 19)], @"Thanksgiving follows the fourth Thursday");
+    require(![AVNHoliday holidayOnDate:localNoon(2026, 12, 26)] &&
+            ![AVNHoliday holidayOnDate:localNoon(2026, 3, 23)], @"Ordinary dates use standard Settings");
+    AVNHoliday *christmas = [AVNHoliday holidayOnDate:localNoon(2026, 12, 25)];
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:christmas.preferenceKey];
+    [christmas markShown];
+    require([AVNHoliday holidayOnDate:localNoon(2026, 12, 25)].wasShown &&
+            ![AVNHoliday holidayOnDate:localNoon(2027, 12, 25)].wasShown,
+            @"The Christmas greeting appears once per year");
+}
 
 @interface AVNSettingsFixtureDelegate : UIResponder <UIApplicationDelegate>
 @property (nonatomic, strong) UIWindow *window;
@@ -83,7 +122,11 @@ static void require(BOOL value, NSString *name) {
         require(real.specifiers.count >= 3, @"The production root builds with the simulator app registry");
         require([real.specifiers isKindOfClass:NSMutableArray.class], @"Preferences receives a mutable row cache");
 
+        checkHolidays();
         ReentrantSettingsController *root = [ReentrantSettingsController new];
+        root.fixtureDate = localNoon(2026, 3, 22);
+        AVNHoliday *birthday = [AVNHoliday holidayOnDate:root.fixtureDate];
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:birthday.preferenceKey];
         root.specifier = [PSSpecifier preferenceSpecifierNamed:@"AdVanish" target:nil set:NULL get:NULL detail:Nil cell:PSLinkCell edit:Nil];
         root.title = @"AdVanish";
         require(root.specifiers.count == 5, @"Reentrant title updates build root rows without recursion");
@@ -95,6 +138,21 @@ static void require(BOOL value, NSString *name) {
             @try {
                 [root.view layoutIfNeeded];
                 require(root.isViewLoaded && root.view.window == self.window, @"The root Settings page opens and lays out");
+                require([[root.specifiers.firstObject propertyForKey:@"footerText"] isEqual:@"It's the owner's birthday!"] &&
+                    birthday.wasShown, @"March 22 displays the owner's birthday on the root screen");
+                NSUInteger expectedBursts = UIAccessibilityIsReduceMotionEnabled() ? 0 : 1;
+                require(root.confettiCount == expectedBursts, @"The birthday animation follows Reduce Motion");
+                require(!root.confetti || (!root.confetti.userInteractionEnabled && root.confetti.accessibilityElementsHidden),
+                    @"Confetti never intercepts touches or accessibility focus");
+                root.fixtureDate = localNoon(2026, 3, 23);
+                [root themeDateChanged:nil];
+                require(!root.confetti && ![root.specifiers.firstObject propertyForKey:@"footerText"] &&
+                    [root.view.tintColor isEqual:UIColor.systemTealColor], @"The next day restores the default appearance");
+                root.fixtureDate = localNoon(2026, 3, 22);
+                [root themeDateChanged:nil];
+                require(root.confettiCount == expectedBursts && !root.confetti &&
+                    ![root.specifiers.firstObject propertyForKey:@"footerText"] &&
+                    [root.view.tintColor isEqual:UIColor.systemPurpleColor], @"Reopening keeps the theme without repeating the celebration");
                 PSSpecifier *link = nil;
                 for (PSSpecifier *row in root.specifiers) {
                     if ([row propertyForKey:@"AVNApplication"]) { link = row; break; }
