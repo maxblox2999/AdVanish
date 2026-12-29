@@ -5,9 +5,7 @@
 #include <cmath>
 #include <atomic>
 
-// A countdown tick and a one-shot ad wait both live in this window. Shorter
-// intervals belong to animation and input handling, longer ones to network
-// timeouts and retry backoff, so neither is touched.
+// Limit compression to typical countdown intervals to avoid input and retry timers.
 static const NSTimeInterval kASPTimerMinimum = 0.5;
 static const NSTimeInterval kASPTimerMaximum = 30.0;
 

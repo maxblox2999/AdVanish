@@ -15,22 +15,15 @@ def mac_jobs(jobs):
 
 
 def decision(jobs, waited):
-    if any(job["name"] == "checks" and job["status"] == "completed" and job.get("conclusion") != "success" for job in jobs):
-        return "done"
     mac = mac_jobs(jobs)
     if not mac:
         return "wait"
-    # Dispatching a replacement cancels this run, including all successful artifacts.
-    # Once any macOS job has finished, preserve that work and its remaining queue.
+    # Dispatch cancels this run. Preserve any completed job and its artifacts.
     if any(job["status"] == "completed" for job in mac):
         return "done"
-    variants = ("rootless", "jailed", "rootful", "roothide")
-    if all(any(job["name"].startswith("package (" + variant + ")") and job["status"] == "completed"
-               for job in mac) for variant in variants):
-        return "done"
-    if any(job["status"] not in ("queued", "completed") for job in mac):
+    if waited < QUEUE_WAIT or any(job["status"] != "queued" for job in mac):
         return "wait"
-    return "fallback" if any(job["status"] == "queued" for job in mac) and waited >= QUEUE_WAIT else "wait"
+    return "fallback"
 
 
 def api(path, payload=None):
@@ -59,7 +52,7 @@ def watch():
             idle_since = now
         action = decision(jobs, now - idle_since if idle_since is not None else 0)
         if action == "done":
-            print("macOS jobs finished; no runner retry.", flush=True)
+            print("A macOS job finished. Keeping this run.", flush=True)
             return
         if action == "fallback":
             head = api(prefix + "/git/ref/heads/main")["object"]["sha"]
@@ -73,7 +66,7 @@ def watch():
             print("Dispatched one Intel retry for " + sha + ".", flush=True)
             return
         time.sleep(30)
-    print("Runner watcher expired; the existing build continues.", flush=True)
+    print("Runner watch ended. The build continues.", flush=True)
 
 
 if __name__ == "__main__":

@@ -193,20 +193,22 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];
 }
-- (BOOL)surfaceCurrent:(ASPAdSurface *)surface {
+- (ASPAdSurface *)matchingSurface:(ASPAdSurface *)surface {
     UIView *root = surface.root;
+    if (!gEnabled || !root || surface.incomplete ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return nil;
     ASPAdSurface *fresh = currentSurface(self.view.window.windowScene);
-    return gEnabled && root && !surface.incomplete && !fresh.incomplete &&
-        ASPAdSurfaceUnchanged(surface) && ASPViewVisibleInSurface(root, root) &&
-        [UIApplication sharedApplication].applicationState == UIApplicationStateActive &&
+    BOOL matches = fresh && !fresh.incomplete && ASPAdSurfaceUnchanged(surface) &&
+        ASPViewVisibleInSurface(root, root) &&
         fresh.root == root && fresh.window == surface.window && root.window == surface.window &&
         fresh.owner == surface.owner && fresh.creative == surface.creative &&
         fresh.recognized == surface.recognized &&
         [[NSSet setWithArray:fresh.webViews] isEqualToSet:[NSSet setWithArray:surface.webViews]];
+    return matches ? fresh : nil;
 }
-- (BOOL)nativeSelectionCurrent:(NSArray<AVPlayer *> *)native surface:(ASPAdSurface *)surface {
-    if (![self surfaceCurrent:surface]) return NO;
-    ASPAdSurface *fresh = currentSurface(self.view.window.windowScene);
+- (BOOL)nativeSelection:(NSArray<AVPlayer *> *)native fromSurface:(ASPAdSurface *)surface
+         matchesSurface:(ASPAdSurface *)fresh {
+    if (!fresh) return NO;
     NSArray<AVPlayer *> *current = ASPUniversalSkipCandidates(fresh.players, fresh.root, fresh.items);
     if (![[NSSet setWithArray:current] isEqualToSet:[NSSet setWithArray:native]]) return NO;
     for (AVPlayer *player in native) {
@@ -228,11 +230,12 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
 - (void)performSelection:(ASPAdSurface *)surface snapshots:(NSArray<ASPWebSnapshot *> *)snapshots
                   native:(NSArray<AVPlayer *> *)native generation:(NSUInteger)generation {
     if (self.feedbackGeneration != generation) return;
-    if (![self surfaceCurrent:surface]) {
+    ASPAdSurface *fresh = [self matchingSurface:surface];
+    if (!fresh) {
         [self finishRequest:@"Ad changed" generation:generation];
         return;
     }
-    if (![self nativeSelectionCurrent:native surface:surface]) {
+    if (![self nativeSelection:native fromSurface:surface matchesSurface:fresh]) {
         [self finishRequest:@"Media changed" generation:generation];
         return;
     }
@@ -262,7 +265,8 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
         }
         ASPUniversalSkipNow(native, surface.root, surface.items, snapshots.count == 0, ^BOOL {
             ASPSkipButtonController *controller = weakSelf;
-            return controller && controller.feedbackGeneration == generation && [controller nativeSelectionCurrent:native surface:surface];
+            return controller && controller.feedbackGeneration == generation &&
+                [controller nativeSelection:native fromSurface:surface matchesSurface:[controller matchingSurface:surface]];
         }, ^(NSString *message) {
             [weakSelf finishRequest:message generation:generation];
         });
@@ -277,7 +281,8 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
         completionHandler:^(id result, NSError *error) {
         ASPSkipButtonController *controller = weakSelf;
         if (!controller || controller.feedbackGeneration != generation) return;
-        if (![controller surfaceCurrent:surface]) {
+        ASPAdSurface *fresh = [controller matchingSurface:surface];
+        if (!fresh) {
             [controller finishRequest:@"Ad changed" generation:generation];
         } else if (error || ![result isKindOfClass:[NSDictionary class]] ||
                    !boundedInteger(result[@"handled"], 1) || !boundedInteger(result[@"unresolved"], 1)) {
@@ -289,14 +294,14 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
                 [controller finishRequest:timing ? @"Timing requested" : @"Playback requested" generation:generation];
                 return;
             }
-            if (![controller nativeSelectionCurrent:native surface:surface]) {
+            if (![controller nativeSelection:native fromSurface:surface matchesSurface:fresh]) {
                 [controller finishRequest:@"Web only: changed" generation:generation];
                 return;
             }
             ASPUniversalSkipNow(native, surface.root, surface.items, NO, ^BOOL {
                 ASPSkipButtonController *current = weakSelf;
                 return current && current.feedbackGeneration == generation &&
-                    [current nativeSelectionCurrent:native surface:surface];
+                    [current nativeSelection:native fromSurface:surface matchesSurface:[current matchingSurface:surface]];
             }, ^(NSString *message) {
                 BOOL accelerated = [message hasPrefix:@"Playing at "] || [message hasPrefix:@"Already at "];
                 [weakSelf finishRequest:accelerated ? @"Ad speed requested" : @"Web only" generation:generation];
@@ -310,7 +315,7 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
                  surface:(ASPAdSurface *)surface native:(NSArray<AVPlayer *> *)native
               generation:(NSUInteger)generation {
     if (self.feedbackGeneration != generation) return;
-    if (![self surfaceCurrent:surface]) {
+    if (![self matchingSurface:surface]) {
         [self finishRequest:@"Ad changed" generation:generation];
         return;
     }
@@ -340,7 +345,7 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
             snapshots:(NSMutableArray<ASPWebSnapshot *> *)snapshots native:(NSArray<AVPlayer *> *)native
            generation:(NSUInteger)generation {
     if (self.feedbackGeneration != generation) return;
-    if (![self surfaceCurrent:surface]) {
+    if (![self matchingSurface:surface]) {
         [self finishRequest:@"Ad changed" generation:generation];
         return;
     }
@@ -359,7 +364,7 @@ static BOOL boundedInteger(id value, NSUInteger maximum) {
         completionHandler:^(id result, NSError *error) {
         ASPSkipButtonController *controller = weakSelf;
         if (!controller || controller.feedbackGeneration != generation) return;
-        if (![controller surfaceCurrent:surface]) {
+        if (![controller matchingSurface:surface]) {
             [controller finishRequest:@"Ad changed" generation:generation];
         } else if (error || ![result isKindOfClass:[NSDictionary class]] ||
                    !boundedInteger(result[@"count"], 2) || !boundedInteger(result[@"unresolved"], 1) ||

@@ -146,6 +146,25 @@ class ArchiveTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_output_created_during_injection_is_preserved(self):
+        ipa(self.source)
+        original_writer = ipa_tools.write_ipa
+
+        def competing_writer(root, output, modes):
+            output.write_bytes(b"other build")
+            original_writer(root, output, modes)
+
+        with patch.object(inject_module, "write_ipa", competing_writer):
+            with self.assertRaises(FileExistsError):
+                inject_module.inject(self.source, self.framework, self.output)
+        self.assertEqual(self.output.read_bytes(), b"other build")
+
+    def test_failed_write_removes_partial_output(self):
+        with patch.object(zipfile.ZipFile, "open", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                ipa_tools.write_ipa(self.framework, self.output)
+        self.assertFalse(self.output.exists())
+
     def test_complete_injection_preserves_original_and_assets(self):
         ipa(self.source)
         original = self.source.read_bytes()
