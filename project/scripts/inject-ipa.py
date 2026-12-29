@@ -63,12 +63,7 @@ def inject(source, framework, output, config=None):
         signature = app / "_CodeSignature"
         if signature.is_dir():
             shutil.rmtree(signature)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            write_ipa(root, output, modes)
-        except BaseException:
-            output.unlink(missing_ok=True)
-            raise
+        write_ipa(root, output, modes)
     return {"input_sha256": file_hash(source),
             "output_sha256": file_hash(output),
             "bundle_id": info.get("CFBundleIdentifier"), "framework": report,

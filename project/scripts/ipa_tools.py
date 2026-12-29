@@ -228,20 +228,26 @@ def patch_executable(data):
 
 
 def write_ipa(root, output, modes=None):
-    with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(root.rglob("*")):
-            if path.is_symlink():
-                raise ValueError("Symbolic links are unsupported")
-            if path.is_file():
-                name = path.relative_to(root).as_posix()
-                entry = zipfile.ZipInfo(name)
-                entry.create_system = 3
-                permissions = (modes or {}).get(name, path.stat().st_mode & 0o777)
-                entry.external_attr = (stat.S_IFREG | permissions) << 16
-                entry.compress_type = zipfile.ZIP_DEFLATED
-                with path.open("rb") as source, archive.open(entry, "w", force_zip64=True) as destination:
-                    while chunk := source.read(1024 * 1024):
-                        destination.write(chunk)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    archive = zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED)
+    try:
+        with archive:
+            for path in sorted(root.rglob("*")):
+                if path.is_symlink():
+                    raise ValueError("Symbolic links are unsupported")
+                if path.is_file():
+                    name = path.relative_to(root).as_posix()
+                    entry = zipfile.ZipInfo(name)
+                    entry.create_system = 3
+                    permissions = (modes or {}).get(name, path.stat().st_mode & 0o777)
+                    entry.external_attr = (stat.S_IFREG | permissions) << 16
+                    entry.compress_type = zipfile.ZIP_DEFLATED
+                    with path.open("rb") as source, archive.open(entry, "w", force_zip64=True) as destination:
+                        while chunk := source.read(1024 * 1024):
+                            destination.write(chunk)
+    except BaseException:
+        output.unlink(missing_ok=True)
+        raise
 
 
 def original_entitlements(data):

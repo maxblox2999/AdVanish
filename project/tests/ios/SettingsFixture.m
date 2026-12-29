@@ -9,7 +9,7 @@ static void record(NSString *failure) {
     if (finished) return;
     finished = YES;
     NSDictionary *report = @{@"passed": @(!failure), @"failure": failure ?: @"",
-        @"checks": checks ?: @[], @"scope": @"Production Settings controller and real simulator Preferences.framework; physical PreferenceLoader remains unverified"};
+        @"checks": checks ?: @[], @"scope": @"Settings in the iOS Simulator with Preferences.framework"};
     NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
     [data writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/result.json"] atomically:YES];
 }
@@ -103,7 +103,9 @@ static void require(BOOL value, NSString *name) {
                 NSUInteger enabledSection = [root.specifiers indexOfObjectPassingTest:^BOOL(PSSpecifier *row, NSUInteger index, BOOL *stop) {
                     return [row.name isEqual:@"Enabled apps"];
                 }];
-                require(enabledSection != NSNotFound && [root.specifiers indexOfObject:link] > enabledSection,
+                NSUInteger appIndex = [root.specifiers indexOfObject:link];
+                require(enabledSection != NSNotFound && appIndex == enabledSection + 1 &&
+                    [[root.specifiers.lastObject name] isEqual:@"Not enabled"],
                     @"An app with no stored key is listed as enabled");
                 AVNSettingsController *child = [ReentrantSettingsController new];
                 child.specifier = link;
@@ -175,8 +177,11 @@ static void require(BOOL value, NSString *name) {
                 [invalid setProperty:@YES forKey:@"AVNApplication"];
                 child.specifier = invalid;
                 require(child.avnApplicationIdentifier == nil, @"Malformed application metadata is ignored");
+                NSDictionary *before = child.database.copy;
                 [child changeValue:@YES forControl:invalid];
-                require(YES, @"Missing switch keys do not write or crash");
+                require([before isEqualToDictionary:child.database] &&
+                    [saved isEqualToDictionary:[NSDictionary dictionaryWithContentsOfFile:child.preferencePaths.firstObject]],
+                    @"A switch without a key leaves preferences unchanged");
                 record(nil);
                 } @catch (NSException *exception) { record(exception.reason); }
                 });

@@ -8,7 +8,6 @@
 
 static NSString *const kAVNPreferencesDomain = @"com.34306-sr.adspeed";
 
-
 static id AVNSettingsObject(id receiver, NSString *name) {
     SEL selector = NSSelectorFromString(name);
     @try {
@@ -98,17 +97,11 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     if (note) [section setProperty:note forKey:@"footerText"];
     return section;
 }
-- (PSSpecifier *)toggle:(NSString *)title feature:(NSString *)feature initial:(BOOL)initial {
+- (PSSpecifier *)toggle:(NSString *)title feature:(NSString *)feature symbol:(NSString *)symbol initial:(BOOL)initial {
     PSSpecifier *control = [PSSpecifier preferenceSpecifierNamed:title target:self
         set:@selector(changeValue:forControl:) get:@selector(valueForControl:)
         detail:Nil cell:PSSwitchCell edit:Nil];
-    NSDictionary *symbols = @{@"Enabled": @"power", @"AutomaticAds": @"sparkles",
-        @"ManualSkip": @"hand.tap", @"BlockBanners": @"rectangle.slash",
-        @"SpeedUpVideo": @"play.rectangle", @"ForceInline": @"rectangle.inset.filled",
-        @"CompressTimers": @"timer", @"AccelerateClock": @"speedometer",
-        @"AutoInteract": @"hand.point.up.left", @"AutoDismiss": @"xmark.circle",
-        @"BlockRedirects": @"arrow.up.forward.app", @"HideAppStore": @"bag"};
-    UIImage *icon = [UIImage systemImageNamed:symbols[feature] ?: @"gearshape"];
+    UIImage *icon = [UIImage systemImageNamed:symbol];
     if (icon) [control setProperty:icon forKey:@"iconImage"];
     [control setProperty:[self storageKey:feature] forKey:@"AVNKey"];
     [control setProperty:@(initial) forKey:@"default"];
@@ -124,11 +117,12 @@ static id AVNSettingsObject(id receiver, NSString *name) {
         id type = AVNSettingsObject(proxy, @"applicationType");
         id identifier = AVNSettingsObject(proxy, @"applicationIdentifier");
         id name = AVNSettingsObject(proxy, @"localizedName");
+        if (![name isKindOfClass:NSString.class]) name = nil;
         if (![type isKindOfClass:NSString.class] || ![type isEqualToString:@"User"] ||
             ![identifier isKindOfClass:NSString.class] || ![identifier length]) continue;
-        if (ASPExcludedApplication(identifier, [name isKindOfClass:NSString.class] ? name : nil)) continue;
+        if (ASPExcludedApplication(identifier, name)) continue;
         [result addObject:@{@"identifier": identifier,
-            @"title": [name isKindOfClass:NSString.class] && [name length] ? name : identifier}];
+            @"title": [name length] ? name : identifier}];
     }
     return [result sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *left, NSDictionary *right) {
         return [left[@"title"] localizedCaseInsensitiveCompare:right[@"title"]];
@@ -156,43 +150,43 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     NSMutableArray *rows = NSMutableArray.array;
     if (!self.avnApplicationIdentifier.length) {
         [rows addObject:[self section:@"AdVanish" note:@"Merry Christmas! We’re back. 🎄"]];
-        [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" initial:YES]];
-        NSArray *applications = self.avnInstalledApplications;
-        for (NSNumber *enabled in @[@YES, @NO]) {
-            [rows addObject:[self section:enabled.boolValue ? @"Enabled apps" : @"Not enabled"
-                note:nil]];
-            for (NSDictionary *app in applications) {
-                NSString *key = [@"enabled-" stringByAppendingString:app[@"identifier"]];
-                id stored = self.database[key];
-                BOOL appEnabled = stored ? [stored boolValue] : YES;
-                if (appEnabled != enabled.boolValue) continue;
-                PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:app[@"title"] target:self set:NULL get:NULL
-                    detail:AVNSettingsController.class cell:PSLinkCell edit:Nil];
-                [link setProperty:@YES forKey:@"isController"];
-                [link setProperty:app[@"identifier"] forKey:@"AVNApplication"];
-                [rows addObject:link];
-            }
+        [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" symbol:@"power" initial:YES]];
+        NSMutableArray *disabled = NSMutableArray.array;
+        [rows addObject:[self section:@"Enabled apps" note:nil]];
+        for (NSDictionary *app in self.avnInstalledApplications) {
+            NSString *identifier = app[@"identifier"];
+            NSString *key = [@"enabled-" stringByAppendingString:identifier];
+            id stored = self.database[key];
+            BOOL appEnabled = stored ? [stored boolValue] : YES;
+            PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:app[@"title"] target:self
+                set:NULL get:NULL detail:AVNSettingsController.class cell:PSLinkCell edit:Nil];
+            [link setProperty:@YES forKey:@"isController"];
+            [link setProperty:identifier forKey:@"AVNApplication"];
+            NSMutableArray *group = appEnabled ? rows : disabled;
+            [group addObject:link];
         }
+        [rows addObject:[self section:@"Not enabled" note:nil]];
+        [rows addObjectsFromArray:disabled];
     } else {
         BOOL defaultAutomatic = ![self.database[[self storageKey:@"ManualSkip"]] boolValue];
         [rows addObject:[self section:@"This app" note:@"Reopen the app after changing settings."]];
-        [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" initial:YES]];
+        [rows addObject:[self toggle:@"Enabled" feature:@"Enabled" symbol:@"power" initial:YES]];
         [rows addObject:[self section:@"Ad playback" note:nil]];
-        [rows addObject:[self toggle:@"Automatic ads" feature:@"AutomaticAds" initial:defaultAutomatic]];
-        [rows addObject:[self toggle:@"Manual button" feature:@"ManualSkip" initial:YES]];
+        [rows addObject:[self toggle:@"Automatic ads" feature:@"AutomaticAds" symbol:@"sparkles" initial:defaultAutomatic]];
+        [rows addObject:[self toggle:@"Show manual button" feature:@"ManualSkip" symbol:@"hand.tap" initial:YES]];
         [rows addObject:[self section:@"Banners" note:@"Google AdMob and Ad Manager banners only."]];
-        [rows addObject:[self toggle:@"Block ad banners" feature:@"BlockBanners" initial:NO]];
+        [rows addObject:[self toggle:@"Block ad banners" feature:@"BlockBanners" symbol:@"rectangle.slash" initial:NO]];
         [rows addObject:[self section:@"Video" note:@"Includes non-ad video in this app."]];
-        [rows addObject:[self toggle:@"Video speed" feature:@"SpeedUpVideo" initial:YES]];
-        [rows addObject:[self toggle:@"Force inline video" feature:@"ForceInline" initial:NO]];
+        [rows addObject:[self toggle:@"Speed up video" feature:@"SpeedUpVideo" symbol:@"play.rectangle" initial:YES]];
+        [rows addObject:[self toggle:@"Force inline video" feature:@"ForceInline" symbol:@"rectangle.inset.filled" initial:NO]];
         [rows addObject:[self section:@"Ad countdowns" note:nil]];
-        [rows addObject:[self toggle:@"Countdowns" feature:@"CompressTimers" initial:YES]];
-        [rows addObject:[self toggle:@"Playable speed" feature:@"AccelerateClock" initial:YES]];
+        [rows addObject:[self toggle:@"Speed up countdowns" feature:@"CompressTimers" symbol:@"timer" initial:YES]];
+        [rows addObject:[self toggle:@"Speed up playable ads" feature:@"AccelerateClock" symbol:@"speedometer" initial:YES]];
         [rows addObject:[self section:@"Completion" note:nil]];
-        [rows addObject:[self toggle:@"Playable assistance" feature:@"AutoInteract" initial:YES]];
-        [rows addObject:[self toggle:@"Close completed ads" feature:@"AutoDismiss" initial:YES]];
-        [rows addObject:[self toggle:@"Block ad redirects" feature:@"BlockRedirects" initial:YES]];
-        [rows addObject:[self toggle:@"Hide App Store prompts" feature:@"HideAppStore" initial:YES]];
+        [rows addObject:[self toggle:@"Assist with playable ads" feature:@"AutoInteract" symbol:@"hand.point.up.left" initial:YES]];
+        [rows addObject:[self toggle:@"Close completed ads" feature:@"AutoDismiss" symbol:@"xmark.circle" initial:YES]];
+        [rows addObject:[self toggle:@"Block ad redirects" feature:@"BlockRedirects" symbol:@"arrow.up.forward.app" initial:YES]];
+        [rows addObject:[self toggle:@"Hide App Store prompts" feature:@"HideAppStore" symbol:@"bag" initial:YES]];
     }
     _specifiers = rows;
     return _specifiers;

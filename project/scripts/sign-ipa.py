@@ -93,12 +93,7 @@ def sign(source, output, identity, profile):
         for certificate in root.glob("signing-certificate-*"):
             certificate.unlink()
         entitlements_file.unlink()
-        output.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            write_ipa(root, output, modes)
-        except BaseException:
-            output.unlink(missing_ok=True)
-            raise
+        write_ipa(root, output, modes)
     return {"output": str(output), "signature_verified_locally": True,
             "provisioning_team_and_certificate_checked": True,
             "device_installation_tested": False, "bundle_id": bundle_id}
