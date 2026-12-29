@@ -134,6 +134,7 @@ static void checkHolidays(void) {
         UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:root];
         self.window.rootViewController = navigation;
         [self.window makeKeyAndVisible];
+        require(self.window.isKeyWindow, @"The Settings window becomes key");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             @try {
                 [root.view layoutIfNeeded];

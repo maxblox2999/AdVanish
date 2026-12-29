@@ -178,7 +178,7 @@ static id AVNSettingsObject(id receiver, NSString *name) {
         set:@selector(changeValue:forControl:) get:@selector(valueForControl:)
         detail:Nil cell:PSSwitchCell edit:Nil];
     UIImage *icon = [UIImage systemImageNamed:symbol];
-    if (self.holiday && !self.avnApplicationIdentifier.length) {
+    if (self.holiday) {
         icon = [icon imageWithTintColor:self.holiday.color renderingMode:UIImageRenderingModeAlwaysOriginal];
     }
     if (icon) [control setProperty:icon forKey:@"iconImage"];
@@ -281,7 +281,6 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     }
     [center addObserver:self selector:@selector(motionPreferenceChanged:)
         name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
-    [self presentGreetingIfNeeded];
 }
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
@@ -295,15 +294,15 @@ static id AVNSettingsObject(id receiver, NSString *name) {
 }
 - (void)viewWillAppear:(BOOL)animated {
     self.cachedValues = nil;
-    if (!self.avnApplicationIdentifier.length) [self applyHoliday:[AVNHoliday holidayOnDate:self.themeDate]];
     [super viewWillAppear:animated];
     if (!self.avnApplicationIdentifier.length) {
         __weak AVNSettingsController *weakSelf = self;
         dispatch_async(dispatch_get_main_queue(), ^{
             AVNSettingsController *controller = weakSelf;
             if (!controller.viewIfLoaded.window || controller.avnApplicationIdentifier.length) return;
-            controller->_specifiers = nil;
+            [controller applyHoliday:[AVNHoliday holidayOnDate:controller.themeDate]];
             [controller reloadSpecifiers];
+            [controller presentGreetingIfNeeded];
         });
     }
 }
