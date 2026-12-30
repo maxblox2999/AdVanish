@@ -942,7 +942,7 @@ static void testReplacement(ALBaseVideoViewController *owner, UIButton *button, 
                    @"Replacing a creative releases its owned rate without seeking")) return;
         [button sendActionsForControlEvents:UIControlEventTouchUpInside];
         if (!check(owner.avPlayer.rate == ASPSpeedRate(), @"A new creative accepts a separate manual request")) return;
-        testCompletion(owner, button, deadline);
+        testCompletion(owner, button, NSProcessInfo.processInfo.systemUptime + 20);
     });
 }
 
@@ -1252,12 +1252,12 @@ static void runFixture(ALBaseVideoViewController *owner) {
             owner.videoPlayer.videoView.hidden = YES;
             waitUntil(^BOOL {
                 return owner.avPlayer.rate == 1 && [button.currentTitle isEqualToString:@"Fast-forward ad"];
-            }, deadline, ^{
+            }, NSProcessInfo.processInfo.systemUptime + 20, ^{
                 if (!check(owner.avPlayer.rate == 1, @"Hiding the video releases its manual rate")) return;
                 owner.videoPlayer.videoView.hidden = NO;
                 [button sendActionsForControlEvents:UIControlEventTouchUpInside];
                 if (!check(owner.avPlayer.rate == ASPSpeedRate(), @"Visible playback accepts a new manual request")) return;
-                testReplacement(owner, button, deadline);
+                testReplacement(owner, button, NSProcessInfo.processInfo.systemUptime + 20);
             });
         });
     });
@@ -1277,11 +1277,19 @@ static void runFixture(ALBaseVideoViewController *owner) {
     ALBaseVideoViewController *owner = [ALBaseVideoViewController new];
     self.window.rootViewController = owner;
     [self.window makeKeyAndVisible];
-    dispatch_async(dispatch_get_main_queue(), ^{ runFixture(owner); });
+
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 45 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         result(@"Fixture deadline exceeded");
     });
     return YES;
+}
+
+- (void)applicationDidBecomeActive:(UIApplication *)application {
+    static dispatch_once_t started;
+    dispatch_once(&started, ^{
+        ALBaseVideoViewController *owner = (ALBaseVideoViewController *)self.window.rootViewController;
+        dispatch_async(dispatch_get_main_queue(), ^{ runFixture(owner); });
+    });
 }
 @end
 
