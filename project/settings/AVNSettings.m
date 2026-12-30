@@ -35,6 +35,9 @@ static id AVNSettingsObject(id receiver, NSString *name) {
     NSDateComponents *parts = [calendar components:NSCalendarUnitYear | NSCalendarUnitMonth |
         NSCalendarUnitDay | NSCalendarUnitWeekday fromDate:date];
     NSInteger day = parts.month * 100 + parts.day;
+    if (parts.month >= 6 && parts.month <= 8 && day != 704) {
+        day = 600; // One summer greeting across all three months.
+    }
     if (parts.month == 11 && parts.weekday == 5 && parts.day >= 22 && parts.day <= 28) {
         day = 1100; // Fourth Thursday in November.
     }
@@ -64,6 +67,8 @@ static id AVNSettingsObject(id receiver, NSString *name) {
             return theme(@"Happy Earth Day!", @"globe", UIColor.systemGreenColor);
         case 504:
             return theme(@"May the Fourth be with you!", @"star.fill", UIColor.systemIndigoColor);
+        case 600:
+            return theme(@"Summer break! About time. I fucking hate school.", @"sun.max.fill", UIColor.systemOrangeColor);
         case 704:
             return theme(@"Happy Fourth of July!", @"star.circle.fill", UIColor.systemBlueColor);
         case 1031:

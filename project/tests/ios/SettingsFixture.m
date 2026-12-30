@@ -76,6 +76,17 @@ static void checkHolidays(void) {
             ![AVNHoliday holidayOnDate:localNoon(2026, 11, 19)], @"Thanksgiving follows the fourth Thursday");
     require(![AVNHoliday holidayOnDate:localNoon(2026, 12, 26)] &&
             ![AVNHoliday holidayOnDate:localNoon(2026, 3, 23)], @"Ordinary dates use standard Settings");
+    AVNHoliday *summer = [AVNHoliday holidayOnDate:localNoon(2026, 6, 1)];
+    require(summer.day == 600 && summer.greeting.length && [UIImage systemImageNamed:summer.symbol] &&
+            ![AVNHoliday holidayOnDate:localNoon(2026, 5, 31)] &&
+            ![AVNHoliday holidayOnDate:localNoon(2026, 9, 1)], @"Summer runs from June through August");
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:summer.preferenceKey];
+    [summer markShown];
+    require([AVNHoliday holidayOnDate:localNoon(2026, 7, 4)].day == 704 &&
+            [AVNHoliday holidayOnDate:localNoon(2026, 7, 5)].wasShown &&
+            [AVNHoliday holidayOnDate:localNoon(2026, 8, 31)].wasShown &&
+            ![AVNHoliday holidayOnDate:localNoon(2027, 6, 1)].wasShown,
+            @"July 4 keeps its theme without repeating the summer greeting");
     AVNHoliday *christmas = [AVNHoliday holidayOnDate:localNoon(2026, 12, 25)];
     [NSUserDefaults.standardUserDefaults removeObjectForKey:christmas.preferenceKey];
     [christmas markShown];
