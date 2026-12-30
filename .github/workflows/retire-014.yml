@@ -1,0 +1,38 @@
+name: Retire beta 0.8.14
+on:
+  push:
+    branches: [admin/retire-0.8.14]
+    paths: ['.github/workflows/retire-014.yml']
+permissions:
+  contents: write
+jobs:
+  retire:
+    if: github.repository == 'maxblox2999/AdVanish' && github.actor == 'maxblox2999' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Save 0.8.14 as a draft and verify assets and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          def api(path, *args):
+              return json.loads(subprocess.check_output(['gh','api','repos/maxblox2999/AdVanish/'+path,*args]))
+          def assets(r):
+              return [[a['id'],a['digest']] for a in r['assets']]
+          current = api('releases/504647896')
+          assert current['tag_name'] == 'v0.8.15' and not current['draft']
+          assert current['target_commitish'] == 'b4c03393c5c118eecccb28b0d61192a8fc75c3fc'
+          assert assets(current) == [[974691409,"sha256:4f996eae32aaafa7bb932e17611a35b2cffaceae22919fb97b2679a009ff25c5"],[974691403,"sha256:a7f82a4e0a2fb0b6db9a53858e35c8a1b483e28319bcfc28d6e732edabcff1d2"],[974691418,"sha256:b53a3427f3c31f4759c72fd9cdf9bbc4e0ba0a091adde76f0a163125bab3bd15"],[974691405,"sha256:d4c87a6218875a80634deae7305322a4a3b3218a4e7335723e3bc7852fc66f2b"],[974691410,"sha256:73bed9b930b371d5c94c66b7617cf481d47939b3bb4acdb295119613ecc19bff"],[974691464,"sha256:6d082c8a893361ad6c0cefb87ef391eab8e6abc0f576c20fc7d15f283425d5b1"],[974691472,"sha256:79e883cc08053eaa86a7bb7e600500bae6316344bddc8505310b2b18b3fe1cff"],[974691496,"sha256:a7f53c7b3b14673438a5929cf2c02c01d2b61b4e42bda63cdc91558b5b737486"]]
+          path = 'releases/453122256'
+          old = api(path)
+          assert old['tag_name'] == 'v0.8.14' and not old['draft']
+          assert assets(old) == [[773146711,"sha256:1a59672d4b20fcfd4b2a84ee54a72e9d0f549cfd054de31b6af6fbc3ea9e5bbc"],[773146709,"sha256:c269a8e11d75c8487e2f32b80beaa583c86955fc5dc3de7155942a373c6fb5f7"],[773146712,"sha256:0c826b46ef18a1e6c897f3975f227780c36b327a178369f65c6f73258dd343bc"],[773146713,"sha256:986e288cc9b9bd6ead09c18ca20ca570aaf33b41f14cce3fd8a37197fc8b9558"],[773146714,"sha256:11a2056bfb5d2b3e1d6863e037cd405ae33486d887cdce0e86f9bdd732677546"],[773146735,"sha256:d9b4310736488cea79bc38bf26f3df8e4bb9c3218931a0017e2acfcf867e8abb"],[773146737,"sha256:48415ecc5d08458c2c9d6dfe288b88ea762f76bc71138751a2fa691804613bba"],[773146740,"sha256:d848d17438d9b798e64bd50c2644cba18306b24eda12242e508d06d555bad254"]]
+          ref = 'git/ref/tags/v0.8.14'
+          tag = api(ref)['object']['sha']
+          api(path,'--method','PATCH','-F','draft=true')
+          result = api(path)
+          assert result['draft'] and assets(result) == assets(old)
+          assert result['body'] == old['body'] and api(ref)['object']['sha'] == tag
+          PY
