@@ -1,10 +1,10 @@
-# AdVanish 0.8.14
+# AdVanish 0.8.15
 
-- Retry an ignored eligible Close control up to five times, with at least 750 ms between attempts.
-- Recheck the ad, reward requirements and control before each attempt.
-- Fix cancellation callbacks when an SDK reuses its App Store product sheet.
-- Recognize Unity and Mintegral controller subclasses for completion handling.
-- Keep 80x acceleration and manual mode.
+- Improve playback stability and simplify the checks that run during ads.
+- Refresh Settings and add seasonal themes with annual greetings.
+- Improve IPA packaging and signing checks.
+
+Use only in apps you own or have explicit permission to test.
 
 Downloads: rootless.deb for rootless jailbreaks, rootful.deb for rootful, roothide.deb for RootHide, or jailed.zip for IPA injection and re-signing. DEBs contain arm64 and arm64e; the jailed framework is arm64.
 

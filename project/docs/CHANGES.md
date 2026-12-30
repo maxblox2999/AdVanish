@@ -1,5 +1,13 @@
 # Changes
 
+## 0.8.15
+
+- Improve playback stability and simplify the checks that run during ads.
+- Refresh Settings and add seasonal themes with annual greetings.
+- Improve IPA packaging and signing checks.
+
+Use only in apps you own or have explicit permission to test.
+
 ## 0.8.14
 
 - Retry an ignored eligible Close control up to five times, with at least 750 ms between attempts.
