@@ -2,7 +2,7 @@
 
 # AdVanish
 
-**🎄 Merry Christmas! We're back.**
+**🎄 Merry Christmas! We're so back.**
 
 AdVanish speeds up ads in iOS apps and closes supported ads when they finish.
 
@@ -31,7 +31,7 @@ Open **Settings → AdVanish** to choose which apps are enabled. Eligible apps a
 
 Video playback targets 80× and falls back when the player rejects that rate. Automatic closing depends on the ad provider. Some countdowns run at normal speed. The app and ad SDK still decide when to award rewards.
 
-AdVanish works in authorized iOS and iPadOS apps. Safari, YouTube, Spotify and Roblox are outside its scope. If an ad stays open or runs at normal speed, include the installed AdVanish version and what happened when you [open an issue](https://github.com/maxblox2999/AdVanish/issues).
+AdVanish works in authorized iOS and iPadOS. If an ad stays open or runs at normal speed, include the installed AdVanish version and what happened when you [open an issue](https://github.com/maxblox2999/AdVanish/issues).
 
 [Ad support](project/docs/AD_TYPES.md) · [Tests](project/docs/VALIDATION.md) · [Changes](project/docs/CHANGES.md) · [License](LICENSE)
 
