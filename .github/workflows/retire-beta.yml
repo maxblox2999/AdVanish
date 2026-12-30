@@ -1,0 +1,43 @@
+name: Retire earlier beta listings
+on:
+  push:
+    branches: [admin/retire-pre-0-8-14]
+    paths: ['.github/workflows/retire-beta.yml']
+permissions:
+  contents: write
+jobs:
+  retire:
+    if: github.repository == 'maxblox2999/AdVanish' && github.actor == 'maxblox2999' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Save older listings as drafts and verify the original assets and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          expected = {"v0.8.13":[433658008,[708763737,708763723,708763724,708763728,708763722,708763756,708763755,708763760]],"v0.8.12":[432101565,[703626703,703626706,703626702,703626707,703626704,703626728,703626733,703626730]],"v0.8.11":[431984526,[703227331,703227330,703227333,703227323,703227329,703227354,703227357,703227361]],"v0.8.10":[431726128,[702493505,702493509,702493508,702493507,702493504,702493547,702493549,702493551]],"v0.8.9":[431653344,[702277470,702277473,702277471,702277475,702277472,702277500,702277517,702277522]],"v0.8.8":[431478609,[701809129,701809123,701809126,701809128,701809127,701809150,701809154,701809153]],"v0.8.5":[431398629,[701577606,701577607,701577608,701577605,701577604,701577624,701577625,701577628]],"v0.8.4":[431341802,[701411869,701411871,701411874,701411868,701411870,701411896,701411905,701411908]],"v0.8.3":[431331291,[701379760,701379763,701379762,701379754,701379758,701379792,701379795,701379794]],"v0.8.0":[430995357,[700162172,700162175,700162179,700162177,700162174,700162203,700162204,700162205]],"v0.6.0":[430875325,[699600735,699600737,699600732,699600734,699600736,699600756,699600757,699600761]],"v0.5.3":[430825411,[699389944,699389945,699389942,699389943,699389949,699389967,699389966,699389973]],"v0.5.2-rootless-test":[430815894,[699345591]]}
+          def api(path,*args):
+              return json.loads(subprocess.check_output(['gh','api','repos/maxblox2999/AdVanish/'+path,*args]))
+          releases = {r['tag_name']:r for r in api('releases?per_page=100')}
+          assert set(releases) == set(expected) | {'v0.8.14'}
+          assert not releases['v0.8.14']['draft']
+          def original(r):
+              return [r['id'],[a['id'] for a in r['assets']]]
+          def tag_ref(tag):
+              return api('git/ref/tags/'+tag)['object']['sha']
+          for tag, record in expected.items():
+              r = releases[tag]
+              assert original(r) == record and r['prerelease'] and not r['draft'] and not r['immutable']
+          for tag in reversed(expected):
+              r = releases[tag]
+              sha = tag_ref(tag)
+              path = 'releases/'+str(r['id'])
+              api(path,'--method','PATCH','-F','draft=true')
+              result = api(path)
+              assert result['draft'] and result['tag_name'] == tag and original(result) == original(r)
+              assert result['body'] == r['body'] and tag_ref(tag) == sha
+              assert [a['digest'] for a in result['assets']] == [a['digest'] for a in r['assets']]
+              print('Verified draft and preserved tag:',tag,flush=True)
+          PY
