@@ -16,7 +16,7 @@ AdVanish speeds up ads in iOS apps and closes supported ads when they finish.
 
 ## Official beta notice
 
-AdVanish v0.8.14 is the current beta. Use it only in apps you own or have explicit permission to test.
+AdVanish is in beta. Use it only in apps you own or have explicit permission to test.
 
 For legal and compliance reasons, we retired older public releases to align downloads with this policy.
 
